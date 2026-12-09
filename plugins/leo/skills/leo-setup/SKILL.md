@@ -21,6 +21,7 @@ Read, do not run, unless a step says otherwise. Independent reads may go to suba
 |---|---|
 | `package.json` scripts, `Makefile`, `pyproject.toml`, `Cargo.toml`, `go.mod` | `install`, `test`, `lint`, `lint-fix`, `format`, `typecheck`, `build`, `dev` |
 | `.github/workflows/` | Which commands CI enforces; the canonical check names; `ci-runs-checks` |
+| A monorepo task runner (Turbo, Nx, Bazel, Lerna) | `typecheck-changed`: its form of `typecheck` limited to packages changed against `base-branch` plus their dependents (Turbo `--affected`, `nx affected`). When `typecheck` runs packages in parallel with no cap, note it: several agent sessions type-checking at once can exhaust machine memory, and a concurrency cap (Turbo `--concurrency`) fixes it |
 | Dev dependencies and scripts for unused-code, cycle, or copy detection | `unused-code`, `cycles`, `copies` |
 | `git symbolic-ref refs/remotes/origin/HEAD` | `base-branch` |
 | AGENTS.md, CLAUDE.md | `rules-files`, any standards router, `formatting-owner` (a commit hook or a command), issue-ID pattern, risk areas already named |
@@ -147,6 +148,7 @@ Project facts for leo-* skills. Written by `leo-setup`; edit freely. Leave a fie
 - lint-fix:
 - format:
 - typecheck:
+- typecheck-changed:
 - build:
 - dev:
 - unused-code:

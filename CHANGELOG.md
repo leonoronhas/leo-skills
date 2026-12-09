@@ -2,6 +2,18 @@
 
 Every change to `plugins/` bumps the version in `plugins/leo/.claude-plugin/plugin.json` and adds an entry here, newest first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/). Before 1.0.0, a minor bump may remove or rename skills.
 
+## [0.6.0] - 2026-12-09
+
+### Added
+
+- `leo-setup`: optional `typecheck-changed` command, the task runner's `typecheck` limited to packages changed against `base-branch` plus their dependents. Setup also flags a `typecheck` that runs packages in parallel with no cap, since several sessions type-checking at once can exhaust machine memory.
+
+### Changed
+
+- `leo-trust-but-verify`, `leo-simplify`: the integrator proves "Types clean" with `typecheck-changed` when it is set; the full `typecheck` runs once, in `leo-gauntlet`'s final stage.
+- `leo-executing-plans`: the full checks run once after the last task, inside `leo-trust-but-verify`, instead of once by hand and again in the verify step.
+- `leo-gauntlet`: a lane verifier spawns only for `high` and `blocker` findings; you confirm or dismiss `medium` findings yourself. The second model stays where it earns its cost.
+
 ## [0.5.1] - 2026-11-23
 
 ### Fixed
