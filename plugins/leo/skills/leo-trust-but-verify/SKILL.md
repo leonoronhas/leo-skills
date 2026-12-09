@@ -63,8 +63,9 @@ The commands come from the `Commands` section of `.agents/leo.md`.
 | "Bug fixed" | Repro test + `test` | Original test passes, regression added |
 | "Deployed" | Deployment URL + health check | `200 OK` on `/health` |
 
-A delegated task proves itself with the narrowest form of these commands that covers its files;
-the full commands run once by whoever integrates the work, after integration.
+A delegated task proves itself with the narrowest form of these commands that covers its files.
+Whoever integrates the work proves "Types clean" with `typecheck-changed` when it is set; the full
+`typecheck` runs once, in `leo-gauntlet`'s final stage, on the tree the pull request ships.
 
 ## When You Can't Prove
 
