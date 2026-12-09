@@ -55,7 +55,7 @@ Simplify code while preserving exact behavior. No behavior changes — only clar
 5. **Repeat** — one simplification per cycle
 6. **Run the scoped check once** — after the last cycle, before reporting
 
-The scoped check runs the `test` and `typecheck` commands from `.agents/leo.md`: in a subagent, scoped to the target's package when the runner supports scoping; in the main thread, the full commands.
+The scoped check runs the `test` and `typecheck` commands from `.agents/leo.md`: in a subagent, scoped to the target's package when the runner supports scoping; in the main thread, `test` and `typecheck-changed` when it is set, otherwise the full `typecheck`.
 
 <!-- leo:subagent-model -->
 **Subagent model.** Use `subagent-model` from `.agents/leo.md` when it is set. Otherwise use one tier below your own model in the same vendor family; if you are already on the smallest tier, or cannot name your own model, use your own model. Delegate only read-heavy, independent work; design, security judgment, and final verification stay with you.
