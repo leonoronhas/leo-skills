@@ -65,7 +65,7 @@ Tiers, used here and by `leo-mode`:
 | Performance | The diff touches the data layer, queries, the frontend bundle, or the mobile runtime | `mid` | A measurement: query count, `index-check-command`, `bundle-budget-command`, or timing | `leo-performance-review` |
 | Tests | The diff adds or changes tests, or changes tested code | `mid` | The test fails on the base and passes on the head: `leo-mode` skill's `scripts/base-head --expect-fix --with <test file> <base-branch> -- <test command>` | `leo-tdd` |
 
-- A lane's verifier spawns only when its reviewer reports a finding at `medium` or above.
+- A lane's verifier spawns only when its reviewer reports a finding at `high` or above, where a second model earns its cost. You confirm or dismiss each `medium` finding yourself by reading the code it names, and give the reason in the report.
 - The verifier rules on each finding: `confirmed`, `refuted`, or `can't tell`, with evidence. Refuted findings are dismissed with the verifier's reason. The orchestrator decides `can't tell`.
 - Sort confirmed findings into buckets, keeping each one's severity:
   - **Act on**: correctness, security, or maintainability problems a real PR would block on.
@@ -85,7 +85,7 @@ Tiers, used here and by `leo-mode`:
   5. Reproduced it in the running app.
 
   `confirmed` and `refuted` need step 3 or higher. Refuting a security or correctness finding needs step 4.
-- Findings below `medium` get no verifier. They are reported and not auto-fixed.
+- `low` findings get no verifier and no check of yours. They are reported and not auto-fixed.
 - A lane that does not run is listed with its reason (for example "no data-layer paths changed"). Bugs and Standards always run.
 
 ### Live-check skip conditions
@@ -107,7 +107,7 @@ Any customer-facing edit since that run, including an auto-fix, changes the fing
 
 After stages 1-4 (including 1b):
 
-1. Fix only findings the lane verifier marked `confirmed`, plus `can't tell` findings you confirm yourself by reading the code and reproducing or tracing them.
+1. Fix only findings the lane verifier marked `confirmed`, `medium` findings you confirmed in Stage 2, and `can't tell` findings you confirm yourself by reading the code and reproducing or tracing them.
 2. Judgment calls (design choice, security tradeoff, behavior change, ambiguous requirement) are reported, never auto-fixed.
 3. Behavior fixes go through `leo-tdd`: failing test first. Simplify and style fixes do not need a new test.
 4. Rerun the stages the fixes touched, then `leo-trust-but-verify` in full.
