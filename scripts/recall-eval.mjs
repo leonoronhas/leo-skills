@@ -18,8 +18,8 @@
 // refuses to work without it or when the manifest no longer matches.
 import { execFileSync, spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { homedir, tmpdir } from 'node:os'
 import { join, relative } from 'node:path'
 
 const SEVERE = new Set(['blocker', 'high'])
@@ -145,6 +145,24 @@ const READ_ONLY = [
     'Bash(cut:*)', 'Bash(uniq:*)',
 ]
 const ENV_KEEP = ['PATH', 'HOME', 'USER', 'LOGNAME', 'SHELL', 'TMPDIR', 'LANG', 'TERM']
+// The reviewer runs with a scratch HOME, so ~ never reaches the real one. An absolute path still
+// could, so the real home's credential files are denied to Read and to the shell by path. This is a
+// deny list, not a sandbox: it covers the usual secret stores, not every file under the real home.
+const SECRET_DIRS = ['.aws', '.ssh', '.gnupg', '.config', '.docker', '.kube', '.azure', '.claude', 'Library/Keychains']
+const SECRET_FILES = ['.npmrc', '.netrc', '.pypirc', '.gitconfig', '.git-credentials', '.claude.json', '.zsh_history', '.bash_history']
+const SECRET_DENY = [
+    ...SECRET_DIRS.map((d) => `Read(/${homedir()}/${d}/**)`),
+    ...SECRET_FILES.map((f) => `Read(/${homedir()}/${f})`),
+    ...[...SECRET_DIRS, ...SECRET_FILES].map((p) => `Bash(*${homedir()}/${p}*)`),
+    'Read(~/Library/Keychains/**)', 'Bash(*Keychains*)',
+]
+// Sign-in reads the login keychain through ~/Library/Keychains, so that folder alone is linked in.
+const scratchHome = () => {
+    const home = mkdtempSync(join(tmpdir(), 'recall-home-'))
+    mkdirSync(join(home, 'Library'))
+    if (existsSync(join(homedir(), 'Library', 'Keychains'))) symlinkSync(join(homedir(), 'Library', 'Keychains'), join(home, 'Library', 'Keychains'))
+    return home
+}
 const minimalEnv = (extra) => ({ ...Object.fromEntries(ENV_KEEP.filter((k) => process.env[k]).map((k) => [k, process.env[k]])), ...extra })
 
 function reviewerArgv(opts) {
@@ -157,7 +175,9 @@ function reviewerArgv(opts) {
             '--disable-slash-commands', '--setting-sources', '',
             '--allowedTools', ...READ_ONLY, // No scheduling tools: a wake-up that fires after the review becomes the run's final reply
             // and hides the findings block.
+            // git diff, log and show write anywhere with --output=FILE, wherever it sits in the command.
             '--disallowedTools', 'Edit', 'Write', 'NotebookEdit', 'Skill', 'ScheduleWakeup', 'CronCreate', 'Monitor',
+            'Bash(git *--output*)', ...SECRET_DENY,
             '--add-dir', opts.skills,
         ],
     ]
@@ -179,7 +199,8 @@ function reviewOne(opts, c, k, hash) {
         const work = mkdtempSync(join(tmpdir(), `recall-${c.id}-`))
         cpSync(join(opts.cases, 'repos', c.id), work, { recursive: true })
         const [cmd, argv] = reviewerArgv(opts)
-        const child = spawn(cmd, argv, { cwd: work, env: opts.reviewer ? { ...process.env, RECALL_CASE: c.id } : minimalEnv({ RECALL_CASE: c.id }) })
+        const home = scratchHome()
+        const child = spawn(cmd, argv, { cwd: work, env: opts.reviewer ? { ...process.env, RECALL_CASE: c.id } : minimalEnv({ HOME: home, RECALL_CASE: c.id }) })
         let stdout = ''
         let stderr = ''
         child.stdout.on('data', (d) => (stdout += d))
@@ -187,6 +208,7 @@ function reviewOne(opts, c, k, hash) {
         child.stdin.end(PROMPT(opts.skills))
         child.on('close', (code) => {
             rmSync(work, { recursive: true, force: true })
+            rmSync(home, { recursive: true, force: true })
             let envelope = {}
             try {
                 envelope = JSON.parse(stdout)
@@ -223,7 +245,9 @@ async function run(opts) {
     if (opts['dry-run']) {
         // Print the exact reviewer command and env, spend nothing: the read-only test reads this.
         const [cmd, argv] = reviewerArgv(opts)
-        console.log(JSON.stringify({ cmd, argv, env: opts.reviewer ? {} : minimalEnv({ RECALL_CASE: '<case>' }) }))
+        const home = scratchHome()
+        console.log(JSON.stringify({ cmd, argv, env: opts.reviewer ? {} : minimalEnv({ HOME: home, RECALL_CASE: '<case>' }) }))
+        rmSync(home, { recursive: true, force: true })
         return
     }
     mkdirSync(join(opts.out, opts.arm), { recursive: true })
