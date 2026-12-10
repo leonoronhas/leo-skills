@@ -3,7 +3,7 @@
 # .agents/gauntlet/<tree>.md exists, its first three lines are the tree,
 # verdict, and result lines, the tree matches, and the result line agrees
 # with the verdict and the findings: pass needs verdict PROVEN and no row
-# open at high or blocker.
+# open at high or blocker. A row is open when its status starts with "open".
 #
 # Usage: gate-check [TREE]
 # Default TREE: the tree-hash of the working tree (HEAD^{tree} when clean).
@@ -33,7 +33,11 @@ case "$line3" in
   *) fail "result line is '$line3'" ;;
 esac
 
-open=$(grep -Eic '^\|[[:space:]]*(high|blocker)[[:space:]]*\|.*\|[[:space:]]*open[[:space:]]*\|[[:space:]]*$' "$report" || true)
+# Severity is the first column, status the last. A status that starts with
+# "open" counts, with or without a note after it ("open (needs a lock)").
+# Known closed statuses: fixed, wontfix, pre-existing. A pre-existing finding
+# was already on the base branch, so it never fails this diff's result.
+open=$(grep -Eic '^\|[[:space:]]*(high|blocker)[[:space:]]*\|.*\|[[:space:]]*open([^|]*)\|[[:space:]]*$' "$report" || true)
 expected=fail
 if [ "$line2" = "verdict: PROVEN" ] && [ "$open" -eq 0 ]; then
   expected=pass
