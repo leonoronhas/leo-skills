@@ -220,6 +220,15 @@ A field you cannot fill means the unit is not scoped: do not spawn. Size the bri
 - A leo-* skill step that asks the user follows that skill's "Under `leo-mode`" note. A step with no note becomes a gate when it falls in a gate category above, and a logged ruling otherwise.
 - When asked for your view, give your real judgment, including "no" or "this does not earn its place".
 
+### Limits that hold
+
+A limit written only as prose fails when a model misreads it; a limit in settings holds. Before a run the user will not watch:
+
+- **Read-only roles get no write tools.** Spawn lane reviewers, verifiers and the log auditor with read tools only (a read-only agent type, or `codex exec --sandbox read-only`), not with a "do not edit" line.
+- **Push, merge and publish are denied in permission settings**, not only in the brief. If the repo's settings do not deny them, that is the first gate; `leo-setup` suggests the list.
+- **No prompt mid-run.** Check that every command the run needs (`test`, `lint`, `typecheck-changed`, the `git -C` forms, the vendor CLI) is on the allow list, so the run does not stall at a permission prompt overnight. A missing one becomes a gate before the run starts.
+- **A run budget, as a backstop.** Set it at 3-5 times a normal run of this flow, in whatever the runtime reports (cost, tokens or wall time). When it is reached, stop and report "budget reached", what is done, what is left, and the open gates.
+
 ## Decision log
 
 `decisions.tsv`, append-only, tab-separated, one row per fork, ruling, completed unit, pivot, or revert:

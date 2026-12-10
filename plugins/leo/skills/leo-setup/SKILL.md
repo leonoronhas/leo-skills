@@ -128,6 +128,15 @@ On a rerun with `standards-source` set, read the latest `main` sha the same way.
 
 When `customer-facing` has entries and `verify-skill` is blank, offer to create one with `leo-verification-skill`, so agents drive the app the same way every time. Under `leo-mode`, the offer goes in the setup gate.
 
+## Permissions for unattended runs
+
+`leo-mode` runs unattended only when its limits live in permission settings. Propose an allow and deny list from the commands you resolved, for the user's runtime (in Claude Code, `permissions` in `.claude/settings.json`), and write it only on the user's yes, since it is standing configuration:
+
+- Allow: each resolved check command (`test`, `lint`, `typecheck`, `typecheck-changed`), read-only git (`git status`, `git diff`, `git log`, `git show`, `git -C`), `git worktree add` and `git worktree remove`, and the leo scripts.
+- Deny: `git push`, `gh pr merge`, any publish or deploy command the repo has, and edits to `.agents/leo.md` by agents.
+
+Under `leo-mode`, the proposal goes in the setup gate.
+
 ## Finish
 
 Report: the files written or changed (including `AGENTS.md`/`CLAUDE.md` for routing), the fields left blank and why, commands that did not resolve, and any ignore entries added. Do not commit.
