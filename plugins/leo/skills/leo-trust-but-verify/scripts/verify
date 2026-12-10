@@ -53,9 +53,16 @@ field() {
 
 status=0
 ran=0
+locked_out=0
 check() {
   local label=$1 cmd=$2 log code
   ran=$((ran + 1))
+  # After one lock timeout, waiting again for each later check only adds delay.
+  if [ "$locked_out" -eq 1 ]; then
+    echo "not run $label (lock wait timed out)"
+    printf '## %s\n$ %s\nnot run: lock wait timed out\n\n' "$label" "$cmd" >> "$out"
+    return
+  fi
   log=$(mktemp)
   "$here/heavy-lock" bash -c "$cmd" > "$log" 2>&1
   code=$?
@@ -63,6 +70,7 @@ check() {
   if [ "$code" -eq 3 ] && grep -q '^heavy-lock: timed out' "$log"; then
     echo "FAIL $label (lock wait timed out; not run)"
     status=1
+    locked_out=1
   elif [ "$code" -eq 0 ]; then
     echo "ok $label"
   else
