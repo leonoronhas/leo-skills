@@ -192,3 +192,16 @@ test('a failed reviewer call is not a scored run, and three failures in a row st
     assert.equal(again.code, 0, again.out)
     assert.equal(readdirSync(join(out, 'a')).filter((f) => /\.k\d+\.json$/.test(f)).length, 4)
 })
+
+test('a reply with no findings block is a failed run, not a review that found nothing', () => {
+    const { cases } = fixture()
+    node(['prepare', '--cases', cases])
+    const silent = join(cases, 'silent.sh')
+    writeFileSync(silent, '#!/usr/bin/env bash\ncat > /dev/null\necho \'{"type":"result","total_cost_usd":0.1,"result":"a summary with no json block"}\'\n')
+    chmodSync(silent, 0o755)
+    const out = join(cases, 'out')
+    const r = node(['run', '--cases', cases, '--arm', 'a', '--skills', cases, '--out', out, '--reviewer', silent, '--only', 'b1'])
+    assert.match(r.out, /FAILED/)
+    assert.ok(existsSync(join(out, 'a', 'b1.k1.failed.json')))
+    assert.ok(!existsSync(join(out, 'a', 'b1.k1.json')))
+})

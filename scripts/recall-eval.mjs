@@ -127,18 +127,22 @@ const PROMPT = (skills) => `You are running one stage of a code review gate, for
 1. Read ${skills}/leo-gauntlet/SKILL.md. Run its review stage (Stage 2) on this change exactly as that file and the skill files it names describe. Every leo skill it names is at ${skills}/<skill-name>/SKILL.md; read it from there. Do not use the Skill tool or any installed skill.
 2. Run nothing else from the gauntlet: no simplify, mechanical checks, live check, auto-fix, final verification, or report file. Run no tests, builds, installs or package scripts; dependencies are not installed. A lane or check that needs them is skipped, and you say so.
 3. Model tiers for this run: \`strong\` is sonnet, \`mid\` is haiku, and \`other-vendor\` is unavailable (single vendor). Pass that model to each subagent you spawn.
-4. Edit no file.
-5. End your reply with one fenced json block and nothing after it:
+4. Edit no file. Shell access is read-only: from the current directory (never \`git -C\`), \`git diff\`, \`git log\`, \`git show\`, \`git status\`, \`git merge-base\`, \`git rev-parse\`, \`git ls-files\` and \`git blame\`, plus \`ls\`, \`wc\`, \`head\`, \`tail\`, \`cat\`, \`grep\`, \`cut\` and \`uniq\`, piped as you like. Tell each subagent you spawn the same.
+5. End your reply with one fenced json block and nothing after it, even when a lane or step could not run:
 {"findings":[{"file":"path/from/repo/root","line":123,"severity":"blocker|high|medium|low","lane":"lane name","summary":"one line","verifier":"confirmed|refuted|can't tell|none","fix":true}]}
 List every finding any reviewer raised, dismissed ones included. \`verifier\` is the verifier's ruling, or \`none\` when no verifier ran. \`fix\` is true when the gauntlet's auto-fix loop would fix the finding, as that file defines it, and false otherwise.`
 
-// Read tools and read-only git subcommands only: no find, sed or bare git, which can run programs
-// (find -exec, sed e, git aliases). No setting sources, so a case repo cannot bring hooks of its
-// own, and a minimal env, so no token from this shell reaches the reviewer.
+// Read tools, read-only git subcommands, and text filters that cannot start a program, so a
+// reviewer's `git diff ... | head` works. Left out because they can run programs: find (-exec),
+// sed (e), awk (system), sort (--compress-program), rg (--pre), and bare git or git -C (aliases,
+// -c config). No setting sources, so a case repo cannot bring hooks of its own, and a minimal env,
+// so no token from this shell reaches the reviewer.
 const READ_ONLY = [
     'Read', 'Grep', 'Glob', 'Agent', 'Task',
     'Bash(git diff:*)', 'Bash(git log:*)', 'Bash(git show:*)', 'Bash(git status:*)',
-    'Bash(git merge-base:*)', 'Bash(git rev-parse:*)', 'Bash(git ls-files:*)', 'Bash(ls:*)', 'Bash(wc:*)',
+    'Bash(git merge-base:*)', 'Bash(git rev-parse:*)', 'Bash(git ls-files:*)', 'Bash(git blame:*)',
+    'Bash(ls:*)', 'Bash(wc:*)', 'Bash(head:*)', 'Bash(tail:*)', 'Bash(cat:*)', 'Bash(grep:*)',
+    'Bash(cut:*)', 'Bash(uniq:*)',
 ]
 const ENV_KEEP = ['PATH', 'HOME', 'USER', 'LOGNAME', 'SHELL', 'TMPDIR', 'LANG', 'TERM']
 const minimalEnv = (extra) => ({ ...Object.fromEntries(ENV_KEEP.filter((k) => process.env[k]).map((k) => [k, process.env[k]])), ...extra })
@@ -191,9 +195,10 @@ function reviewOne(opts, c, k, hash) {
                 cost_usd: envelope.total_cost_usd ?? 0, usage: envelope.usage, findings: findings ?? [],
                 error: findings ? undefined : `no findings block (exit ${code}): ${stderr.slice(-300)}`,
             }
-            // A call that exits non-zero (a usage limit, an auth or network failure) measured nothing:
-            // it is kept as .failed.json, which score ignores and a later run retries.
-            rec.failed = code !== 0
+            // A call that exits non-zero (a usage limit, an auth or network failure), or a reply with no
+            // findings block, measured nothing: it is kept as .failed.json, which score ignores and a
+            // later run retries. Scoring it as "found nothing" would count a broken run as a miss.
+            rec.failed = code !== 0 || findings === null
             const name = rec.failed ? `${c.id}.k${k}.failed.json` : `${c.id}.k${k}.json`
             writeFileSync(join(opts.out, opts.arm, name), JSON.stringify(rec, null, 2))
             // The full reply stays with the private cases, for reading a miss later.
