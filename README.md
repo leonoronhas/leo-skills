@@ -65,7 +65,7 @@ Run `leo-setup` once per repo. It inspects the repo, shows a field table with ea
 |---|---|---|
 | 1 | `leo-brainstorming` | Explores intent, requirements, and design before any build work. |
 | 2 | `leo-writing-plans` | Turns a spec into a multi-step plan before code is touched. |
-| 3 | `leo-executing-plans` | Dispatches a fresh implementer per task, reviews each diff. |
+| 3 | `leo-executing-plans` | Runs each task inline or through a fresh implementer, checks each diff. |
 | 4 | `leo-gauntlet` | Full pre-merge gate; writes a report keyed to the working tree. |
 | 5 | `leo-finishing-branch` | Offers merge, pull request, keep, or discard. A PR needs a passing gauntlet report. |
 
