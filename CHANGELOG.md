@@ -2,6 +2,12 @@
 
 Every change to `plugins/` bumps the version in `plugins/leo/.claude-plugin/plugin.json` and adds an entry here, newest first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/). Before 1.0.0, a minor bump may remove or rename skills.
 
+## [0.7.1] - 2026-12-09
+
+### Fixed
+
+- `leo-untangle-codebase`: the end-state proof runs `verify --full`. Since 0.7.0, plain `verify` runs `typecheck-changed`, which covers fewer packages than the full `typecheck` in the step 0 baseline, so the two results could not be compared.
+
 ## [0.7.0] - 2026-12-09
 
 ### Added
