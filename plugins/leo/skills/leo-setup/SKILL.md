@@ -10,7 +10,7 @@ description: Use first in any repo without `.agents/leo.md`, or when project fac
 The skills ship the method; the repo supplies the facts. This skill writes those facts down once, in `.agents/leo.md`, so no other skill guesses a command, a branch, or a path.
 
 <!-- leo:subagent-model -->
-**Subagent model.** Use `subagent-model` from `.agents/leo.md` when it is set. Otherwise use one tier below your own model in the same vendor family; if you are already on the smallest tier, or cannot name your own model, use your own model. Delegate only read-heavy, independent work; design, security judgment, and final verification stay with you.
+**Subagent model.** Do the work yourself by default. Delegate when it pays: independent pieces that can run in parallel, a wide search or long read whose details you will not need again, or a run whose output would flood your context. Keep small work inline: one-file edits, git and gh commands, reading a diff, posting a comment. A delegated agent gets a whole coherent piece (build, check, report), not one step, because each fresh agent pays to rebuild context. Finished work still gets one independent check: the gauntlet's review and final verify. A delegated agent uses `subagent-model` from `.agents/leo.md` when it is set; otherwise one tier below your own model in the same vendor family, or your own model when you are on the smallest tier or cannot name it.
 <!-- /leo:subagent-model -->
 
 ## Inspect
@@ -24,6 +24,7 @@ Read, do not run, unless a step says otherwise. Independent reads may go to suba
 | A monorepo task runner (Turbo, Nx, Bazel, Lerna) | `typecheck-changed`: its form of `typecheck` limited to packages changed against `base-branch` plus their dependents (Turbo `--affected`, `nx affected`). When `typecheck` runs packages in parallel with no cap, note it: several agent sessions type-checking at once can exhaust machine memory, and a concurrency cap (Turbo `--concurrency`) fixes it. Across sessions, `verify`, `base-head` and `commit-proof` already run heavy checks one at a time machine-wide |
 | Dev dependencies and scripts for unused-code, cycle, or copy detection | `unused-code`, `cycles`, `copies` |
 | `git symbolic-ref refs/remotes/origin/HEAD` | `base-branch` |
+| Directories for auth, sessions, permissions, webhooks and secrets; for queries, the data layer, the client bundle and the mobile runtime | `security-paths` and `performance-paths`, as glob lists for `leo-gauntlet`'s path-triggered lanes. Suggest them from the repo's own layout; leave `security-paths` blank to run the security lane on every diff |
 | AGENTS.md, CLAUDE.md | `rules-files`, any standards router, `formatting-owner` (a commit hook or a command), issue-ID pattern, risk areas already named |
 | `docs/adr/`, `CONTEXT.md` | `adr-dir`, `domain-terms` |
 | Lockfiles, framework configs, dependency lists | `data-layer`, `auth`, `vendors`, `frontend-runtime`, `mobile-runtime`, budget and index-check scripts |
@@ -128,6 +129,15 @@ On a rerun with `standards-source` set, read the latest `main` sha the same way.
 
 When `customer-facing` has entries and `verify-skill` is blank, offer to create one with `leo-verification-skill`, so agents drive the app the same way every time. Under `leo-mode`, the offer goes in the setup gate.
 
+## Permissions for unattended runs
+
+`leo-mode` runs unattended only when its limits live in permission settings. Propose an allow and deny list from the commands you resolved, for the user's runtime (in Claude Code, `permissions` in `.claude/settings.json`), and write it only on the user's yes, since it is standing configuration:
+
+- Allow: each resolved check command (`test`, `lint`, `typecheck`, `typecheck-changed`), read-only git (`git status`, `git diff`, `git log`, `git show`, `git -C`), `git worktree add` and `git worktree remove`, and the leo scripts.
+- Deny: `git push`, `gh pr merge`, and any publish or deploy command the repo has.
+
+Under `leo-mode`, the proposal goes in the setup gate.
+
 ## Finish
 
 Report: the files written or changed (including `AGENTS.md`/`CLAUDE.md` for routing), the fields left blank and why, commands that did not resolve, and any ignore entries added. Do not commit.
@@ -198,6 +208,13 @@ Project facts for leo-* skills. Written by `leo-setup`; edit freely. Leave a fie
 - login: ask the user to log in
 - verify-skill:
 - customer-facing:
+  -
+
+## Review lanes
+<!-- leo-gauntlet runs Security and Performance only when a diff touches these globs, read from the base branch. A blank security-paths runs Security on every diff. -->
+- security-paths:
+  -
+- performance-paths:
   -
 
 ## Agents

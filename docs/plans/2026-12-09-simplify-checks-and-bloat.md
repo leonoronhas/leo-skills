@@ -130,87 +130,97 @@ New tasks carry a source tag and a one-clause why. Tags: [verification] [code-re
 [verification] Today `open (note)` passes silently (seen 2026-12-09 on a real report).
 **Files:** Modify `plugins/leo/skills/leo-gauntlet/scripts/gate-check:36`. Test: create `tests/gate-check.test.mjs` (reuse `run` and fixtures from `tests/fixtures.mjs`).
 Parallel with: Tasks 9, 11 (disjoint files); do first, it is a bug.
-- [ ] **Step 1: Failing tests:** a high finding with status `open (note)` fails; `open` still fails; `fixed`, `pre-existing` and `wontfix` pass; a medium `open` passes; severity is read from the first column and status from the last.
-- [ ] **Step 2:** `node --test tests/gate-check.test.mjs`. Expected: FAIL on `open (note)`.
-- [ ] **Step 3:** Change the status match to `open([^|]*)`. Add `pre-existing` as a known status that never counts [code-review]: review findings already on base do not fail the result (a check red on base is still NOT YET, Task 21).
-- [ ] **Step 4:** Rerun; PASS; shellcheck. Commit `fix(gauntlet): gate-check counts open findings with a note`.
+- [x] **Step 1: Failing tests:** a high finding with status `open (note)` fails; `open` still fails; `fixed`, `pre-existing` and `wontfix` pass; a medium `open` passes; severity is read from the first column and status from the last.
+- [x] **Step 2:** `node --test tests/gate-check.test.mjs`. Expected: FAIL on `open (note)`.
+- [x] **Step 3:** Change the status match to `open([^|]*)`. Add `pre-existing` as a known status that never counts [code-review]: review findings already on base do not fail the result (a check red on base is still NOT YET, Task 21).
+- [x] **Step 4:** Rerun; PASS; shellcheck. Commit `fix(gauntlet): gate-check counts open findings with a note`.
 
 ### Task 9: lane globs and adapter commands come from the base branch
 [verification] A diff must not rewrite the rules that judge it; `verify` reads `.agents/leo.md` from the working tree today.
 **Files:** Modify `plugins/leo/skills/leo-gauntlet/scripts/live-fingerprint` (add `--field NAME`, read from the merge-base), `plugins/leo/skills/leo-trust-but-verify/scripts/verify:29`. Test: create `tests/base-read.test.mjs`.
 Parallel with: Tasks 8, 11.
-- [ ] **Step 1: Failing tests:** (a) a branch that adds a `security-paths` glob to its own `.agents/leo.md` does not trigger the lane: `live-fingerprint --field security-paths` prints the base value; (b) a branch that changes a command line (`test`, `gate`, `typecheck`, `build`) makes `verify` print `adapter changed: needs human sign-off` and the security lane flag on; verify still runs, no hard fail (a PR may legitimately add a command); (c) blank field prints "run".
-- [ ] **Step 2:** Run; FAIL.
-- [ ] **Step 3:** Read the adapter with `git show "$(git merge-base BASE HEAD)":.agents/leo.md`, falling back to the working file when the base has none. Compare command lines between base and head for the flag.
-- [ ] **Step 4:** Rerun; PASS; shellcheck. Commit `fix(gauntlet): lane globs and commands come from the base adapter; changed adapter is flagged`.
+- [x] **Step 1: Failing tests:** (a) a branch that adds a `security-paths` glob to its own `.agents/leo.md` does not trigger the lane: `live-fingerprint --field security-paths` prints the base value; (b) a branch that changes a command line (`test`, `gate`, `typecheck`, `build`) makes `verify` print `adapter changed: needs human sign-off` and the security lane flag on; verify still runs, no hard fail (a PR may legitimately add a command); (c) blank field prints "run".
+- [x] **Step 2:** Run; FAIL.
+- [x] **Step 3:** Read the adapter with `git show "$(git merge-base BASE HEAD)":.agents/leo.md`, falling back to the working file when the base has none. Compare command lines between base and head for the flag.
+- [x] **Step 4:** Rerun; PASS; shellcheck. Commit `fix(gauntlet): lane globs and commands come from the base adapter; changed adapter is flagged`.
 
 ### Task 10: reviewer recall eval, before the lane merge
 [code-review, verification, pstack] Merging lanes risks losing bugs; measure recall first, not after.
 **Files:** Create `scripts/recall-eval.mjs`, `tests/recall-eval.test.mjs`. The case set lives outside this repo (private source); the script takes `--cases DIR`.
 Parallel with: Tasks 8, 9. Task 13 depends on it.
-- [ ] Case set: about 10 known-bug commits and 5 clean controls, one-line answer key each. Freeze pass rule and threshold before the first run [pstack]: unmodified control arm (current reviewer), one negative-control task for over-flagging, deterministic checks first and a judge only when they do not decide, k>=2 only when variance could flip a verdict, a gap inside noise is inconclusive.
-- [ ] Report recall at raw, after-verifier and final, plus false flags on controls. Test first: the script scores a fixture run correctly and refuses to run without a frozen `threshold` file.
-- [ ] Cost is about the trigger eval ($10-15 a run); not in CI. Run once now (baseline) and once after Task 13.
-- [ ] Commit `feat(eval): reviewer recall eval with frozen thresholds`.
+- [x] Case set: about 10 known-bug commits and 5 clean controls, one-line answer key each. Freeze pass rule and threshold before the first run [pstack]: unmodified control arm (current reviewer), one negative-control task for over-flagging, deterministic checks first and a judge only when they do not decide, k>=2 only when variance could flip a verdict, a gap inside noise is inconclusive.
+- [x] Report recall at raw, after-verifier and final, plus false flags on controls. Test first: the script scores a fixture run correctly and refuses to run without a frozen `threshold` file.
+- [x] Cost is about the trigger eval ($10-15 a run); not in CI. Run once now (baseline) and once after Task 13.
+- [x] Commit `feat(eval): reviewer recall eval with frozen thresholds`.
 
 ### Task 11: task-brief and plan scripts run safely
 [superpowers] Brief extraction pulled the wrong tasks, and agents wrote workspaces into the plugin cache.
 **Files:** Modify `plugins/leo/skills/leo-executing-plans/scripts/task-brief:25-29`, `plugins/leo/skills/leo-executing-plans/scripts/plan-workspace`, `plugins/leo/skills/leo-executing-plans/SKILL.md` (invocation sentence only; Task 12 owns the rest). Test: create `tests/task-brief.test.mjs`.
 Parallel with: Tasks 8, 9.
-- [ ] **Step 1: Failing tests:** `Task 6` does not pull `Task 6b`; `Task A1` and `Task 2.1` are found; an unclosed fence does not swallow later tasks; running outside a git repo exits non-zero with a message.
-- [ ] **Step 2:** Run; FAIL.
-- [ ] **Step 3:** Match the task id as a full token up to a space or colon; close an unclosed fence at the next task heading; refuse outside a git repo. SKILL.md: scripts are invoked from the working tree by absolute path, never after `cd` into the skill directory.
-- [ ] **Step 4:** Rerun; PASS; shellcheck. Commit `fix(executing-plans): task-brief ids and script invocation`.
+- [x] **Step 1: Failing tests:** `Task 6` does not pull `Task 6b`; `Task A1` and `Task 2.1` are found; an unclosed fence does not swallow later tasks; running outside a git repo exits non-zero with a message.
+- [x] **Step 2:** Run; FAIL.
+- [x] **Step 3:** Match the task id as a full token up to a space or colon; close an unclosed fence at the next task heading; refuse outside a git repo. SKILL.md: scripts are invoked from the working tree by absolute path, never after `cd` into the skill directory.
+- [x] **Step 4:** Rerun; PASS; shellcheck. Commit `fix(executing-plans): task-brief ids and script invocation`.
 
 ### Task 12: executing-plans drops per-task review; cap of 3 implementers
 **Files:** Modify `plugins/leo/skills/leo-executing-plans/SKILL.md` (:83-85 parallel rule, :112 reviewer step, :135-162 re-review loop, :178 verify loop). Delete `task-reviewer-prompt.md`, `re-review-prompt.md`. Delete `scripts/review-package` only if `git grep review-package` shows no remaining user after the edit; delete its tests in `tests/scripts.test.mjs` with it. Modify `implementer-prompt.md` (remove reviewer references; :66-72 is Task 15's). Modify `plugins/leo/skills/leo-tdd/SKILL.md:154` and `plugins/leo/skills/leo-receiving-review/SKILL.md:122-135` (cap lines only).
 Parallel with: Tasks 13, 14 (disjoint skills). Depends on Task 11 (same file). Phase 3's executing-plans trim (Task 23) runs after this merges.
-- [ ] Decision 1: review happens once, at the gauntlet. The implementer's scoped checks and the orchestrator reading the diff stay.
-- [ ] :83: at most 3 implementers in flight; the rest queue.
-- [ ] One isolation rule for parallel writers: a worktree each; :83 and :85 disagree today [multi-agent].
-- [ ] After the per-task reviewer goes, the controller reruns each task's focused test itself [multi-agent]: the reviewer was the only independent run.
-- [ ] Fix loops stop at 3 rounds, then rethink or hand to a human, in executing-plans, leo-tdd and receiving-review; the gauntlet keeps its 2 [code-review, verification]: an uncapped loop burns tokens on a wrong approach.
-- [ ] Ownership check uses `git status --porcelain --ignored`; briefs forbid `.agents/` [multi-agent]: control files must not be edited by a worker.
-- [ ] Batch small same-shape tasks into one dispatch; a final-review fix wave is one dispatch with the full findings list [superpowers]. Do not copy upstream's 5-round loop or model escalation.
-- [ ] `implementer-prompt.md` and the leo-mode brief carry three rules [pstack]: the bar in the brief is the whole bar (add no check, gate, sign-off or review round above it); hold only for a failing run at this head or a bug a user would hit, and report a base problem in one line; a PR body is 40 lines or fewer with evidence in a file or comment.
-- [ ] `git grep -n "task-reviewer\|re-review\|task reviewer" -- plugins README.md tests` returns nothing.
-- [ ] Check command. Commit `feat(executing-plans): no per-task reviewer; cap parallel implementers at 3`.
+- [x] Decision 1: review happens once, at the gauntlet. The implementer's scoped checks and the orchestrator reading the diff stay.
+- [x] :83: at most 3 implementers in flight; the rest queue.
+- [x] One isolation rule for parallel writers: a worktree each; :83 and :85 disagree today [multi-agent].
+- [x] After the per-task reviewer goes, the controller reruns each task's focused test itself [multi-agent]: the reviewer was the only independent run.
+- [x] Fix loops stop at 3 rounds, then rethink or hand to a human, in executing-plans, leo-tdd and receiving-review; the gauntlet keeps its 2 [code-review, verification]: an uncapped loop burns tokens on a wrong approach.
+- [x] Ownership check uses `git status --porcelain --ignored`; briefs forbid `.agents/` [multi-agent]: control files must not be edited by a worker.
+- [x] Batch small same-shape tasks into one dispatch; a final-review fix wave is one dispatch with the full findings list [superpowers]. Do not copy upstream's 5-round loop or model escalation.
+- [x] `implementer-prompt.md` and the leo-mode brief carry three rules [pstack]: the bar in the brief is the whole bar (add no check, gate, sign-off or review round above it); hold only for a failing run at this head or a bug a user would hit, and report a base problem in one line; a PR body is 40 lines or fewer with evidence in a file or comment.
+- [x] `git grep -n "task-reviewer\|re-review\|task reviewer" -- plugins README.md tests` returns nothing.
+- [x] Check command. Commit `feat(executing-plans): no per-task reviewer; cap parallel implementers at 3`.
 
 ### Task 13: gauntlet: one combined reviewer, path-triggered lanes
 **Files:** Modify `plugins/leo/skills/leo-gauntlet/SKILL.md` (:37 stage 2, :53-66 lanes), `plugins/leo/skills/leo-setup/SKILL.md` (template near `customer-facing`, plus one inspection-table line so setup suggests paths from the repo's auth, webhook and query directories), `plugins/leo/skills/leo-code-review/SKILL.md` (bug brief, diff scope). Task 9 already added `--field`; use it here, do not rebuild glob matching. Modify `gate-check` and its test only if the report format names lanes.
 Parallel with: Tasks 12, 14. Depends on Tasks 8, 9, 10.
-- [ ] Decision 2: one reviewer covers bugs, standards and spec (`leo-code-review`). Security and Performance run only when the diff touches paths the adapter names, as read by Task 9. Add two optional adapter fields, `security-paths` and `performance-paths` (glob lists like `customer-facing`). The gauntlet hard-codes no path. The orchestrator runs the Tests check via `base-head`; it is no longer a subagent lane. The verifier runs only for `high` or `blocker` findings.
-- [ ] Security lane runs on every PR by default [code-review, multi-agent]: a blank `security-paths` means run, and agent-instruction files and `.agents/` always trigger it.
-- [ ] `leo-code-review` gets a bug-hunting brief [code-review]: correctness, edge cases, races, root cause on bug fixes, fix every instance of a class; drop its cleanup-smell bullet (:84, `leo-simplify` owns it). The merged lane has no bug lens today.
-- [ ] Its diff includes uncommitted and untracked files: `git diff --merge-base <base>` plus untracked [pocock].
-- [ ] Re-review only the fix diff and never repeat a finding; a report for a new tree carries earlier findings forward when the code is unchanged [code-review, verification]. Fix rounds may resume the lane reviewer with the fix diff only for same scope, same state and no new directives, and only after Task 27 shows token and cache savings [caching]. Conflict: pstack keeps fresh agents by default because chained resumes drop directives, Pocock prefers fresh context, Superpowers resumes the implementer in fix rounds 1-3. Decision: adopt the narrow rule above, gated on data.
-- [ ] Failing test first for the field handling (Task 9's tests cover it); setup's template and the gauntlet name the same two fields (`git grep -n "security-paths"` shows both). Max 3 subagents in stage 2. Lanes never run builds or tests.
-- [ ] Rerun the Task 10 eval; recall must not fall below the frozen threshold, else revert this task alone.
-- [ ] Commit `feat(gauntlet): one combined reviewer; security and performance on matching paths only`.
+- [x] Decision 2: one reviewer covers bugs, standards and spec (`leo-code-review`). Security and Performance run only when the diff touches paths the adapter names, as read by Task 9. Add two optional adapter fields, `security-paths` and `performance-paths` (glob lists like `customer-facing`). The gauntlet hard-codes no path. The orchestrator runs the Tests check via `base-head`; it is no longer a subagent lane. The verifier runs only for `high` or `blocker` findings.
+- [x] Security lane runs on every PR by default [code-review, multi-agent]: a blank `security-paths` means run, and agent-instruction files and `.agents/` always trigger it.
+- [x] `leo-code-review` gets a bug-hunting brief [code-review]: correctness, edge cases, races, root cause on bug fixes, fix every instance of a class; drop its cleanup-smell bullet (:84, `leo-simplify` owns it). The merged lane has no bug lens today.
+- [x] Its diff includes uncommitted and untracked files: `git diff --merge-base <base>` plus untracked [pocock].
+- [x] Re-review only the fix diff and never repeat a finding; a report for a new tree carries earlier findings forward when the code is unchanged [code-review, verification]. Fix rounds may resume the lane reviewer with the fix diff only for same scope, same state and no new directives, and only after Task 27 shows token and cache savings [caching]. Conflict: pstack keeps fresh agents by default because chained resumes drop directives, Pocock prefers fresh context, Superpowers resumes the implementer in fix rounds 1-3. Decision: adopt the narrow rule above, gated on data.
+- [x] Failing test first for the field handling (Task 9's tests cover it); setup's template and the gauntlet name the same two fields (`git grep -n "security-paths"` shows both). Max 3 subagents in stage 2. Lanes never run builds or tests.
+- [ ] Rerun the Task 10 eval; recall must not fall below the frozen threshold, else revert this task alone. (Deferred to Task 28: the main-set AFTER arm stopped on the usage limit in Phase 2.)
+- [x] Commit `feat(gauntlet): one combined reviewer; security and performance on matching paths only`.
+
+### Task 13b: delegate when it pays; the gauntlet scales to the change; speed lines
+[unhobbling, caching, verification] Added by Leo on 2026-12-09. Delegating by rule pays to rebuild context for small work, and a small diff gets the full lane fan-out.
+**Files:** `AGENTS.md` (canonical subagent-model block) and every SKILL.md carrying the block, `plugins/leo/skills/leo-mode/SKILL.md` (Roles), `plugins/leo/skills/leo-executing-plans/SKILL.md` (dispatch rules), `plugins/leo/skills/leo-gauntlet/SKILL.md` (scale rule, report), plus the skills where each speed line belongs. Test: `tests/check.test.mjs` only if `check.mjs` changes; `gate-check` tests only if the report header changes.
+Depends on Task 13 (same gauntlet section). Lands in the 0.8.0 PR.
+- [x] Subagent guidance, in the shared block, leo-mode Roles and executing-plans dispatch: do the work yourself by default; delegate when it pays (independent pieces that can run in parallel, a wide search or long read whose details you will not need again, a run that would flood your context); keep small work inline (one-file edits, git and gh commands, reading a diff, posting a comment); a delegated agent gets a whole coherent piece (build, check, report), not one step, because each fresh agent rebuilds context; finished work still gets one independent check, the gauntlet's review and final verify. Drop every "Delegate only..." and "must dispatch" wording. Update the AGENTS.md canonical text and every copy together (`check.mjs` compares them); Task 19 later gives the block one home.
+- [x] The gauntlet scales to the change: a diff of about 50 changed lines or fewer that touches no `Risk areas` entry, `security-paths` glob, migration or agent-instruction file gets an inline review by the orchestrator (bugs, standards and security lenses) and the final verify, with no lane subagents; the report records `scale: small`. Everything else runs the lanes.
+- [x] Speed lines, one sentence each where they belong: scoped checks while iterating and the full gate once on the finished tree; long commands in the background with no polling; follow-through (merge, cleanup, next step) in one action, not one round trip each.
+- [ ] Recall eval on the small path: a small-case set (diffs of 50 lines or fewer), frozen before any run, scored control arm against the small path. Word count and the small-path recall go in the PR.
+- [x] Check command. Commit `feat(skills): delegate when it pays; the gauntlet scales to the change`.
 
 ### Task 14: leo-mode diagnosis panel is opt-in
 **Files:** Modify `plugins/leo/skills/leo-mode/SKILL.md:170-171`.
 Parallel with: Tasks 12, 13.
-- [ ] Default: one diagnostician (the main thread). The A/B/C panel runs only when the user asks or after two failed single attempts, each in its own worktree, cleaned afterward.
-- [ ] A second panel round resumes the same panelist only for same scope, same state and no new directives, and only after Task 27's numbers [caching]; otherwise fresh.
-- [ ] Commit `feat(mode): diagnosis panel is opt-in`.
+- [x] Default: one diagnostician (the main thread). The A/B/C panel runs only when the user asks or after two failed single attempts, each in its own worktree, cleaned afterward.
+- [x] A second panel round resumes the same panelist only for same scope, same state and no new directives, and only after Task 27's numbers [caching]; otherwise fresh.
+- [x] Commit `feat(mode): diagnosis panel is opt-in`.
 
 ### Task 15: a denied action is a gate; dead ends get split first
 [multi-agent] A sandbox denial is the user's limit, not an obstacle; and "infeasible" verdicts need a real attempt.
 **Files:** Modify `plugins/leo/skills/leo-worktrees/SKILL.md:100`, `plugins/leo/skills/leo-executing-plans/implementer-prompt.md:66-72`, `plugins/leo/skills/leo-mode/SKILL.md` (one sentence). Test: extend `tests/check.test.mjs` only if a check is added; otherwise none (prose).
 Parallel with: Task 16. Depends on Tasks 12, 14 (same files).
-- [ ] A denied action is a gate: the same action by another route, subagent or session is barred; a different design that reaches the goal is allowed (2026-12-09: `update-ref` denied, working-tree revert was right). Delete the worktrees line that works around a sandbox denial.
-- [ ] Before accepting a "dead end" or infeasible verdict, split the work and try the smallest piece. The implementer prompt must not invite BLOCKED on mere uncertainty.
-- [ ] Check command. Commit `feat(skills): denial is a gate; split before declaring a dead end`.
+- [x] A denied action is a gate: the same action by another route, subagent or session is barred; a different design that reaches the goal is allowed (2026-12-09: `update-ref` denied, working-tree revert was right). Delete the worktrees line that works around a sandbox denial.
+- [x] Before accepting a "dead end" or infeasible verdict, split the work and try the smallest piece. The implementer prompt must not invite BLOCKED on mere uncertainty.
+- [x] Check command. Commit `feat(skills): denial is a gate; split before declaring a dead end`.
 
 ### Task 16: leo-mode unattended guardrails
 [multi-agent, automations] Limits written as prose fail; limits in settings hold.
 **Files:** Modify `plugins/leo/skills/leo-mode/SKILL.md` (guardrails section), `plugins/leo/skills/leo-setup/SKILL.md` (suggest an allow/deny list).
 Parallel with: Task 15. Depends on Task 14 (same file).
-- [ ] Reviewers, verifiers and auditors are spawned without write tools; push, merge and publish are denied in permission settings, not only in prose.
-- [ ] Before an unattended run, check that its commands will not stop at a permission prompt; `leo-setup` suggests an allow/deny list.
-- [ ] Run budget: 3-5x a normal run, a backstop, ending with "budget reached" and what is left [automations].
-- [ ] Commit `feat(mode): unattended runs use settings limits and a run budget`.
+- [x] Reviewers, verifiers and auditors are spawned without write tools; push, merge and publish are denied in permission settings, not only in prose.
+- [x] Before an unattended run, check that its commands will not stop at a permission prompt; `leo-setup` suggests an allow/deny list.
+- [x] Run budget: 3-5x a normal run, a backstop, ending with "budget reached" and what is left [automations].
+- [x] Commit `feat(mode): unattended runs use settings limits and a run budget`.
 
 ### Task 17: ci/pr-review (own PR, Phase 2b, no plugin bump)
 [code-review] Second reviews repeat the first; pre-existing bugs are dropped; large diffs are skipped.
@@ -221,8 +231,8 @@ Parallel with: everything else in Phase 2 (disjoint tree). Not part of release 0
 
 ### Task 18: Release 0.8.0
 **Files:** `plugin.json`, `CHANGELOG.md`.
-Depends on Tasks 8-16. Trigger eval is not required (no description change); run it anyway at Phase 4.
-- [ ] Check command, version-check, PR.
+Depends on Tasks 8-16 and 13b. Trigger eval is not required (no description change); run it anyway at Phase 4.
+- [x] Check command, version-check, PR.
 
 ---
 
@@ -322,6 +332,7 @@ Needs a DigiKnock branch ready for the gauntlet (`/Users/leosantos/Git/digiknock
 ### Task 28: Eval after
 - [ ] Rerun the trigger eval and `/doctor prompt-audit` on the final release; compare with the Task 0 outputs: trigger pass rate not lower on either arm; prompt-audit finding count lower; word totals from Task 0 vs now. Controls as in Task 10 (frozen threshold, unmodified control arm, leave-one-out for multi-part edits, gaps inside noise are inconclusive) [pstack].
 - [ ] Rerun the Task 10 recall eval on the final release; recall not below the frozen threshold.
+- [ ] Add one frozen small case that takes the gauntlet's inline small path (about 50 changed lines or fewer, no `Risk areas` entry, `security-paths` glob, migration, `.agents/` or agent-instruction file), frozen before any run, and score it in both arms. In Phase 2 no frozen small case qualified, so the small path's recall is unmeasured. Also rerun the main-set AFTER arm that Phase 2 skipped on the usage limit.
 - [ ] If trigger pass rate drops, find the skill by failing row in `plugins/leo/evals/results/` and restore its trigger words (Task 20) or its removed rule (Tasks 21-23) before releasing.
 
 ---

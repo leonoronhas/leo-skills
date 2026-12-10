@@ -93,6 +93,8 @@ Present the menu exactly as written and wait for the answer. The integration dec
 
 ## Step 5: Execute Choice
 
+Once the user picks an option, do its follow-through (merge, cleanup, the next step) in one action rather than one round trip each.
+
 ### Option 1: Merge Locally
 
 Confirm first (see the rule above). Then:

@@ -2,6 +2,29 @@
 
 Every change to `plugins/` bumps the version in `plugins/leo/.claude-plugin/plugin.json` and adds an entry here, newest first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/). Before 1.0.0, a minor bump may remove or rename skills.
 
+## [0.8.0] - 2026-12-10
+
+### Changed
+
+- `leo-gauntlet`: stage 2 runs one Code lane (`leo-code-review`'s bugs, standards and spec lenses in one pass), plus Security and Performance only when the diff touches the adapter's `security-paths` or `performance-paths`. At most 3 reviewers run. A blank `security-paths` runs Security on every diff, and so does any edit under `.agents/` or to an agent-instruction file. The orchestrator runs the Tests check with `base-head`. Fix rounds re-review only the fix diff and never repeat a finding, and `pre-existing` is a report status that never fails the result.
+- `leo-gauntlet`: a diff of about 50 lines or fewer that touches no risk, security, migration or agent-instruction path is reviewed inline by the orchestrator, with no lane subagents, and the report records `scale: small`.
+- `leo-executing-plans`: no reviewer per task; code review happens once, at the gauntlet. The controller checks each task against its brief and reruns its focused test. At most 3 implementers run at once, each in its own worktree. Fix loops stop at 3 rounds, then rethink; `leo-tdd` and `leo-receiving-review` share the cap. The ownership check uses `git status --ignored`, and briefs forbid `.agents/`. Small tasks are done inline.
+- Subagent guidance (the shared block, `leo-mode` Roles, `leo-executing-plans` dispatch): do the work yourself by default, and delegate a whole piece when it pays (parallel work, a wide read, a run that would flood the context). Finished work still gets the gauntlet's independent check.
+- `leo-mode`: the diagnosis panel is opt-in. Unattended runs keep their limits in permission settings and have a run budget. A denied action is a gate. Briefs carry the bar rules.
+- `leo-code-review`: adds a bugs lens, and reads untracked files.
+- `leo-worktrees`: a denied `git worktree add` is a gate, not something to work around.
+- `leo-setup`: adds the `security-paths` and `performance-paths` fields, and proposes an allow and deny list for unattended runs.
+
+### Fixed
+
+- `leo-gauntlet`: `gate-check` fails closed. A high or blocker row is open unless its status starts with `fixed`, `wontfix`, `pre-existing` or `judgment call`. It tolerates bold, indentation and a missing trailing pipe. Before, `open (note)`, `**high**`, `still open` and similar rows passed.
+- `leo-trust-but-verify`: `verify` runs the base branch's adapter commands. A changed command, `base-branch` or a new adapter prints `adapter changed: needs human sign-off` and turns the security lane on; an unresolved base, or one that resolves to HEAD itself while HEAD is not in the default branch, is flagged rather than trusted. `live-fingerprint --field` reads lane globs from the base, prints `run` in the same cases, reads a comment-only value as blank, and splits an inline comma list.
+- `leo-executing-plans`: `task-brief` matches task ids as whole tokens (Task 6 no longer pulls 6b), handles fences correctly, and refuses outside a git repo, as does `plan-workspace`.
+
+### Removed
+
+- `leo-executing-plans`: `task-reviewer-prompt.md`, `re-review-prompt.md` and `scripts/review-package`.
+
 ## [0.7.1] - 2026-12-09
 
 ### Fixed

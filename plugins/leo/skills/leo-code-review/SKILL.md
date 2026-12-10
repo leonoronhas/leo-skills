@@ -17,12 +17,13 @@ When `standards-router` in `.agents/leo.md` is set, read it, load only the files
 
 ## Overview
 
-Review the diff between `HEAD` and a fixed point on two independent axes:
+Review the diff between the working tree and a fixed point through three independent lenses:
 
+- **Bugs:** does the code do what it means to, on every input and path?
 - **Standards:** does the change follow the repo's written rules?
 - **Spec:** does the change do what the originating issue asked, no more and no less?
 
-A change can pass one axis and fail the other. Report them separately so neither hides the other.
+A change can pass one lens and fail another. Report them separately so none hides the others.
 
 This skill reports findings. It never edits code; `leo-gauntlet` applies confirmed fixes.
 
@@ -35,7 +36,7 @@ One finding per row, all fields required:
 | Location | `file:line` of the offending line in the head revision |
 | Severity | `blocker` (breaks behavior, data, or security), `high` (likely defect or clear rule violation), `medium` (real but bounded), `low` (minor, safe to defer) |
 | Confidence | integer 0-100 |
-| Basis | Standards axis: rule ID or `rules-files` heading, or the smell name. Spec axis: the quoted issue line, or `out of scope` |
+| Basis | Bugs lens: `bugs`. Standards lens: rule ID or `rules-files` heading. Spec lens: the quoted issue line, or `out of scope` |
 | Failure scenario | One line: what goes wrong, for whom, when |
 
 Subagents return each finding as one line in this form:
@@ -51,14 +52,14 @@ Confidence scale: 90+ verified by reading the code path end to end; 70-89 strong
 Default: `git merge-base <base-branch> HEAD`, with `base-branch` from `.agents/leo.md`. The user may name another commit, branch, or tag.
 
 - Confirm it resolves: `git rev-parse <fixed-point>`.
-- Capture `git diff <fixed-point>` (includes uncommitted work) and `git log <fixed-point>..HEAD --oneline`.
+- Capture `git diff --merge-base <base-branch>` (or `git diff <fixed-point>` for a named point; both include uncommitted work), every untracked file (`git ls-files --others --exclude-standard`, read in full: a new file is often where the bug is), and `git log <fixed-point>..HEAD --oneline`.
 - Stop and say so if the diff is empty.
 
 ### 2. Find the spec
 
 Match `id-pattern` from `.agents/leo.md` against the branch name, commit messages, and the PR body (`gh pr view --json body` when a PR exists). Fetch the matching issue from `tracker`. Use a spec file the user passed as an argument in preference to a tracker lookup.
 
-If no issue or spec is found, or the fetch fails, report the Spec axis as `unavailable` with the reason. Never guess the requirements from the diff.
+If no issue or spec is found, or the fetch fails, report the Spec lens as `unavailable` with the reason. Never guess the requirements from the diff.
 
 ### 3. Gather the rules
 
@@ -68,20 +69,28 @@ If no issue or spec is found, or the fetch fails, report the Spec axis as `unava
 
 When a repo rule and a general smell disagree, the repo rule wins. Skip anything the `lint` or `typecheck` commands already enforce.
 
-### 4. Run both axes in parallel subagents
+### 4. Run the lenses in parallel subagents
 
-**As a gauntlet lane.** When `leo-gauntlet` runs this skill as its Bugs, Standards, or Spec lane, run only the axis or lens the lane names, yourself, in one pass. Spawn no subagents.
+**As a gauntlet lane.** When `leo-gauntlet` runs this skill as its Code lane, run all three lenses yourself, in one pass. Spawn no subagents.
 
 <!-- leo:subagent-model -->
-**Subagent model.** Use `subagent-model` from `.agents/leo.md` when it is set. Otherwise use one tier below your own model in the same vendor family; if you are already on the smallest tier, or cannot name your own model, use your own model. Delegate only read-heavy, independent work; design, security judgment, and final verification stay with you.
+**Subagent model.** Do the work yourself by default. Delegate when it pays: independent pieces that can run in parallel, a wide search or long read whose details you will not need again, or a run whose output would flood your context. Keep small work inline: one-file edits, git and gh commands, reading a diff, posting a comment. A delegated agent gets a whole coherent piece (build, check, report), not one step, because each fresh agent pays to rebuild context. Finished work still gets one independent check: the gauntlet's review and final verify. A delegated agent uses `subagent-model` from `.agents/leo.md` when it is set; otherwise one tier below your own model in the same vendor family, or your own model when you are on the smallest tier or cannot name it.
 <!-- /leo:subagent-model -->
 
-Spawn both at once. Hand each the full diff, the commit list, and its inputs below. Each returns findings in the format above.
+Spawn them at once. Hand each the full diff, the untracked files, the commit list, and its inputs below. Each returns findings in the format above.
+
+**Bugs subagent.** Inputs: the diff, and the code it touches read in full. Brief:
+
+- Correctness: trace each changed function on its normal, empty, boundary and failing inputs. Report a wrong result, a missed branch, an off-by-one, or a value read before it is set.
+- Error handling: an error swallowed, a failure reported as success, a cleanup skipped on the error path.
+- Concurrency and ordering: two requests or two callers at once, a read-then-write without a lock, a stale response applied after a newer one.
+- On a bug fix: does the change remove the cause or only the symptom? Name the cause.
+- One instance means a class: search the repository for the same pattern and report every other instance.
+- Basis is the lens, `bugs`; the failure scenario names the input or path that fails.
 
 **Standards subagent.** Inputs: rules from step 3. Brief:
 
 - Report every violation of a documented rule, citing the rule ID or heading. Separate hard violations from judgment calls.
-- Report smells the rules do not cover, naming the smell and quoting the hunk: duplicated logic, mysterious names, data that travels together but is not a type, repeated switches on the same value, one change forcing edits in many modules.
 - A second home. For each constant, limit, user-facing sentence, type, validation rule, or helper the diff adds, search the whole repository, not the diff, for an existing one. A rule that now lives in two places is a finding; give both locations. Also flag a check order or a status-to-message mapping repeated per route or per screen instead of declared once.
 - A browser or client component that starts importing from a package's root entry, pulling the whole package into the bundle, when a narrow entry exists.
 - List the rule IDs the diff exercises without violating, as one line. On a repo with a `standards-router`, a code diff that exercises none is itself a finding.
@@ -96,7 +105,7 @@ Spawn both at once. Hand each the full diff, the commit list, and its inputs bel
 
 ### 5. Scope rule
 
-Flag as findings, on either axis:
+Flag as findings, on any lens:
 
 - Speculative code: options, parameters, hooks, or abstractions with no caller or requirement today.
 - Changes outside the stated task: unrelated refactors, renames, reformatting of untouched lines, drive-by fixes.
@@ -108,13 +117,19 @@ Basis for these is `scope`.
 
 - Drop findings below confidence 70. Drop duplicates, keeping the higher confidence.
 - Verify each surviving finding yourself against the code before reporting it. Remove any you cannot reproduce by reading.
-- Do not merge the axes and do not rerank one against the other. Order each table by severity, then confidence.
+- Do not merge the lenses and do not rerank one against the other. Order each table by severity, then confidence.
 
 ## Output
 
-Two tables, then counts. Findings only.
+Three tables, then counts. Findings only.
 
 ```markdown
+## Bugs
+
+| # | Location | Severity | Conf | Basis | Failure scenario |
+|---|---|---|---|---|---|
+| B1 | src/orders.ts:57 | high | 90 | bugs | Two retries at once both pass the paid check; refund runs twice |
+
 ## Standards
 
 | # | Location | Severity | Conf | Basis | Failure scenario |
@@ -129,10 +144,10 @@ Rule IDs exercised: <id>, <id>
 |---|---|---|---|---|---|
 | P1 | src/orders.ts:88 | medium | 80 | "Cancel within 24h is free" | Cancel at 25h is also free; no time check |
 
-**Counts:** Standards: blocker 0, high 1, medium 0, low 0. Spec: blocker 0, high 0, medium 1, low 0.
+**Counts:** Bugs: blocker 0, high 1, medium 0, low 0. Standards: blocker 0, high 1, medium 0, low 0. Spec: blocker 0, high 0, medium 1, low 0.
 ```
 
-Spec axis unavailable: replace its table with `Spec: unavailable (<reason>)` and give no count for it.
+Spec lens unavailable: replace its table with `Spec: unavailable (<reason>)` and give no count for it.
 
 When a PR exists, compare the `Rule IDs exercised` line with the rule IDs listed in the PR body. Missing, empty, or placeholder on a code diff is a Standards finding. Before the PR exists, that line is what the author pastes into the PR description.
 
