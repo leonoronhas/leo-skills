@@ -155,7 +155,9 @@ function reviewerArgv(opts) {
             '-p', '--output-format', 'json', '--model', opts.model ?? 'sonnet',
             '--max-budget-usd', String(opts['case-usd'] ?? 3), '--no-session-persistence',
             '--disable-slash-commands', '--setting-sources', '',
-            '--allowedTools', ...READ_ONLY, '--disallowedTools', 'Edit', 'Write', 'NotebookEdit', 'Skill',
+            '--allowedTools', ...READ_ONLY, // No scheduling tools: a wake-up that fires after the review becomes the run's final reply
+            // and hides the findings block.
+            '--disallowedTools', 'Edit', 'Write', 'NotebookEdit', 'Skill', 'ScheduleWakeup', 'CronCreate', 'Monitor',
             '--add-dir', opts.skills,
         ],
     ]
