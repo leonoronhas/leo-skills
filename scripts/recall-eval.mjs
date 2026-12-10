@@ -10,8 +10,8 @@
 //   recall-eval.mjs score   --cases DIR --runs DIR [--judge CMD] [--json FILE]
 //   recall-eval.mjs compare --cases DIR --control FILE --candidate FILE
 //
-// DIR/manifest.json lists the cases:
-//   { "cases": [ { "id", "kind": "bug"|"clean", "source": { "repo", "base", "head" },
+// DIR/manifest.json lists the cases (`only`, optional: a slice taking just these paths from head):
+//   { "cases": [ { "id", "kind": "bug"|"clean", "source": { "repo", "base", "head" }, "only": [...],
 //                  "key": { "file", "lines": [from, to], "summary", "keywords": [...] } } ] }
 // DIR/frozen.json holds the pass rule, threshold and match rule, and the
 // manifest's sha256; it is written before the first run and every command
@@ -83,9 +83,24 @@ function prepare(opts) {
         git(dest, 'add', '-A')
         git(dest, ...id, 'commit', '-q', '--no-verify', '-m', 'base')
         git(dest, 'checkout', '-q', '-b', 'change')
-        for (const name of readdirSync(dest)) if (name !== '.git') rmSync(join(dest, name), { recursive: true, force: true })
-        extract(c.source.repo, c.source.head, dest)
-        standIn(opts, c, dest)
+        if (c.only) {
+            // A slice: the base plus only these paths as the head has them, for a small diff cut
+            // from a larger commit. A path the head lacks is removed.
+            for (const path of c.only) {
+                const target = join(dest, path)
+                try {
+                    const blob = execFileSync('git', ['-C', c.source.repo, 'show', `${c.source.head}:${path}`], { maxBuffer: 1 << 26 })
+                    mkdirSync(join(target, '..'), { recursive: true })
+                    writeFileSync(target, blob)
+                } catch {
+                    rmSync(target, { force: true })
+                }
+            }
+        } else {
+            for (const name of readdirSync(dest)) if (name !== '.git') rmSync(join(dest, name), { recursive: true, force: true })
+            extract(c.source.repo, c.source.head, dest)
+            standIn(opts, c, dest)
+        }
         const message = c.message ?? execFileSync('git', ['-C', c.source.repo, 'log', '-1', '--format=%B', c.source.head], { encoding: 'utf8' })
         git(dest, 'add', '-A')
         git(dest, ...id, 'commit', '-q', '--no-verify', '-m', message)
