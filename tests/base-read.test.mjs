@@ -195,3 +195,15 @@ test('--field prints run when the base-branch it is given resolves to HEAD on a 
         assert.equal(r.out.trim(), 'run', `origin ${origin}`)
     }
 })
+
+test('--field reads a value that is only an HTML comment as blank', () => {
+    for (const security of ['<!-- none -->', '\n  - <!-- none -->', '\n  -']) {
+        const root = repo(adapter({ security }), undefined)
+        assert.equal(field(root, 'security-paths').out.trim(), 'run', JSON.stringify(security))
+    }
+})
+
+test('--field splits an inline comma list and drops a trailing comment', () => {
+    const root = repo(adapter({ security: 'src/auth/**, api/** <!-- webhooks too -->' }), undefined)
+    assert.equal(field(root, 'security-paths').out.trim(), 'src/auth/**\napi/**')
+})
