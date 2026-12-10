@@ -232,7 +232,7 @@ Parallel with: everything else in Phase 2 (disjoint tree). Not part of release 0
 ### Task 18: Release 0.8.0
 **Files:** `plugin.json`, `CHANGELOG.md`.
 Depends on Tasks 8-16 and 13b. Trigger eval is not required (no description change); run it anyway at Phase 4.
-- [ ] Check command, version-check, PR.
+- [x] Check command, version-check, PR.
 
 ---
 
