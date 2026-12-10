@@ -120,3 +120,32 @@ test('verify flags a committed base-branch that points at the current branch', (
     const r = run(root, 'leo-trust-but-verify', 'verify', [join(root, 'v.txt')])
     assert.match(r.out, /adapter changed: needs human sign-off \(base-branch\)/)
 })
+
+test('verify flags a blank or unknown base-branch instead of trusting the working file', () => {
+    for (const base of ['', 'no-such-branch']) {
+        const root = repo(adapter(), adapter({ base, commands: { test: 'echo head-test' } }), { commitHead: true })
+        const r = run(root, 'leo-trust-but-verify', 'verify', [join(root, 'v.txt')])
+        assert.match(r.out, /adapter changed: needs human sign-off \(base-branch unresolved\)/, base)
+    }
+})
+
+test('verify falls back to origin/HEAD when base-branch does not resolve', () => {
+    const root = repo(adapter(), adapter({ base: 'no-such-branch', commands: { test: 'echo head-test' } }), { commitHead: true })
+    git(root, 'update-ref', 'refs/remotes/origin/main', 'main')
+    git(root, 'symbolic-ref', 'refs/remotes/origin/HEAD', 'refs/remotes/origin/main')
+    const out = join(root, 'v.txt')
+    const r = run(root, 'leo-trust-but-verify', 'verify', [out])
+    assert.match(r.out, /needs human sign-off \(test base-branch\)/)
+    assert.match(readFileSync(out, 'utf8'), /echo base-test/)
+})
+
+test('verify flags an adapter the branch adds', () => {
+    const root = mkdtempSync(join(tmpdir(), 'leo-base-read-'))
+    git(root, 'init', '-q', '-b', 'main')
+    write(root, 'src/app.sh', 'echo one\n')
+    commit(root, 'init')
+    git(root, 'checkout', '-q', '-b', 'feature')
+    write(root, '.agents/leo.md', adapter())
+    const r = run(root, 'leo-trust-but-verify', 'verify', [join(root, 'v.txt')])
+    assert.match(r.out, /needs human sign-off \(adapter added\)/)
+})
