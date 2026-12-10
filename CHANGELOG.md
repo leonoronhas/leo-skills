@@ -17,8 +17,8 @@ Every change to `plugins/` bumps the version in `plugins/leo/.claude-plugin/plug
 
 ### Fixed
 
-- `leo-gauntlet`: `gate-check` now fails on a high finding whose status is `open (note)`; before, it passed.
-- `leo-trust-but-verify`: `verify` runs the base branch's adapter commands. A changed command, `base-branch` or a new adapter prints `adapter changed: needs human sign-off` and turns the security lane on; an unresolved base is flagged rather than trusted. `live-fingerprint --field` reads lane globs from the base and prints `run` when it cannot.
+- `leo-gauntlet`: `gate-check` fails closed. A high or blocker row is open unless its status starts with `fixed`, `wontfix`, `pre-existing` or `judgment call`. It tolerates bold, indentation and a missing trailing pipe. Before, `open (note)`, `**high**`, `still open` and similar rows passed.
+- `leo-trust-but-verify`: `verify` runs the base branch's adapter commands. A changed command, `base-branch` or a new adapter prints `adapter changed: needs human sign-off` and turns the security lane on; an unresolved base, or one that resolves to HEAD itself while HEAD is not in the default branch, is flagged rather than trusted. `live-fingerprint --field` reads lane globs from the base, prints `run` in the same cases, reads a comment-only value as blank, and splits an inline comma list.
 - `leo-executing-plans`: `task-brief` matches task ids as whole tokens (Task 6 no longer pulls 6b), handles fences correctly, and refuses outside a git repo, as does `plan-workspace`.
 
 ### Removed
