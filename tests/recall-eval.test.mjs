@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import test from 'node:test'
@@ -171,4 +171,24 @@ test('compare applies the frozen rule: a drop inside the noise band is inconclus
     assert.match(two.out, /verdict: FAIL/)
     assert.equal(two.code, 1)
     assert.match(verdict(ctl, write2('ff.json', 0.6, 2)).out, /verdict: FAIL .*false flags/)
+})
+
+test('a failed reviewer call is not a scored run, and three failures in a row stop the run', () => {
+    const { cases } = fixture({ slice: true })
+    node(['prepare', '--cases', cases])
+    const failing = join(cases, 'fail.sh')
+    writeFileSync(failing, '#!/usr/bin/env bash\ncat > /dev/null\necho "You have hit your limit"\nexit 1\n')
+    chmodSync(failing, 0o755)
+    const out = join(cases, 'out')
+    const r = node(['run', '--cases', cases, '--arm', 'a', '--skills', cases, '--out', out, '--reviewer', failing])
+    assert.equal(r.code, 1, r.out)
+    assert.match(r.out, /3 cases in a row failed/)
+    const files = readdirSync(join(out, 'a'))
+    assert.equal(files.filter((f) => /\.k\d+\.json$/.test(f)).length, 0, 'no scored file for a failed call')
+    assert.equal(files.filter((f) => f.endsWith('.failed.json')).length, 3, 'it stopped after the third failure')
+    // A later run retries the failed cases.
+    const ok = stub(cases, {})
+    const again = node(['run', '--cases', cases, '--arm', 'a', '--skills', cases, '--out', out, '--reviewer', ok])
+    assert.equal(again.code, 0, again.out)
+    assert.equal(readdirSync(join(out, 'a')).filter((f) => /\.k\d+\.json$/.test(f)).length, 4)
 })

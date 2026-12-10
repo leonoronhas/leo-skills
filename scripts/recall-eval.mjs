@@ -191,9 +191,14 @@ function reviewOne(opts, c, k, hash) {
                 cost_usd: envelope.total_cost_usd ?? 0, usage: envelope.usage, findings: findings ?? [],
                 error: findings ? undefined : `no findings block (exit ${code}): ${stderr.slice(-300)}`,
             }
-            writeFileSync(join(opts.out, opts.arm, `${c.id}.k${k}.json`), JSON.stringify(rec, null, 2))
+            // A call that exits non-zero (a usage limit, an auth or network failure) measured nothing:
+            // it is kept as .failed.json, which score ignores and a later run retries.
+            rec.failed = code !== 0
+            const name = rec.failed ? `${c.id}.k${k}.failed.json` : `${c.id}.k${k}.json`
+            writeFileSync(join(opts.out, opts.arm, name), JSON.stringify(rec, null, 2))
             // The full reply stays with the private cases, for reading a miss later.
-            writeFileSync(join(opts.out, opts.arm, `${c.id}.k${k}.reply.txt`), String(envelope.result ?? stdout))
+            const tail = stderr ? `\n--- stderr\n${stderr}` : ''
+            writeFileSync(join(opts.out, opts.arm, `${c.id}.k${k}.reply.txt`), String(envelope.result ?? stdout) + tail)
             done(rec)
         })
     })
@@ -214,6 +219,8 @@ async function run(opts) {
     let spent = 0
     let costliest = 0
     let stopped = false
+    let failedInRow = 0
+    let failedOut = false
     const worker = async () => {
         while (queue.length && !stopped) {
             // Stop before a case that could pass the cap, judged by the costliest case so far.
@@ -225,11 +232,22 @@ async function run(opts) {
             const rec = await reviewOne(opts, c, k, hash)
             spent += rec.cost_usd
             costliest = Math.max(costliest, rec.cost_usd)
-            console.log(`${c.id} k${k}: ${rec.findings.length} findings, $${rec.cost_usd.toFixed(2)}${rec.error ? `, ERROR ${rec.error}` : ''}`)
+            const what = rec.failed ? 'FAILED (not scored)' : `${rec.findings.length} findings`
+            console.log(`${c.id} k${k}: ${what}, $${rec.cost_usd.toFixed(2)}${rec.error ? `, ERROR ${rec.error}` : ''}`)
+            // Three failures in a row is a systematic problem, not a hard case: stop spending on it.
+            failedInRow = rec.failed ? failedInRow + 1 : 0
+            if (failedInRow >= 3) {
+                failedOut = true
+                stopped = true
+            }
         }
     }
     await Promise.all(Array.from({ length: jobs }, worker))
     console.log(`arm ${opts.arm}: skills ${hash.slice(0, 12)}, spent $${spent.toFixed(2)}`)
+    if (failedOut) {
+        console.log(`stopped: 3 cases in a row failed; read one .reply.txt; ${queue.length} runs left, rerun to resume`)
+        process.exit(1)
+    }
     if (stopped) {
         console.log(`stopped at the spend cap ($${cap}); ${queue.length} runs left, rerun to resume`)
         process.exit(1)
