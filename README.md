@@ -65,7 +65,7 @@ Run `leo-setup` once per repo. It inspects the repo, shows a field table with ea
 |---|---|---|
 | 1 | `leo-brainstorming` | Explores intent, requirements, and design before any build work. |
 | 2 | `leo-writing-plans` | Turns a spec into a multi-step plan before code is touched. |
-| 3 | `leo-executing-plans` | Dispatches a fresh implementer per task, reviews each diff. |
+| 3 | `leo-executing-plans` | Runs each task inline or through a fresh implementer, checks each diff. |
 | 4 | `leo-gauntlet` | Full pre-merge gate; writes a report keyed to the working tree. |
 | 5 | `leo-finishing-branch` | Offers merge, pull request, keep, or discard. A PR needs a passing gauntlet report. |
 
@@ -80,7 +80,7 @@ Stages run in this order, so reviews see final code.
 | # | Stage | Notes |
 |---|---|---|
 | 1 | `leo-simplify` | Runs first. |
-| 2 | Review lanes: bugs, standards, spec, security, performance, tests | One reviewer per lane, in parallel, on the same diff. A cross-vendor verifier confirms or refutes each finding at `high` or above; the orchestrator checks `medium` findings itself. Security, performance, spec, and tests run only when the diff touches their area. |
+| 2 | Review: one Code lane (bugs, standards, spec), plus Security and Performance on matching paths | At most 3 reviewers, in parallel, on the same diff. Security and Performance run when the diff touches the adapter's `security-paths` or `performance-paths`, read from the base branch; a blank `security-paths` runs Security on every diff. The orchestrator runs the Tests check (`base-head`) itself. A diff of about 50 lines or fewer that touches no risk, security, migration or agent-instruction path is reviewed inline by the orchestrator, with no lane subagents (`scale: small` in the report). A cross-vendor verifier confirms or refutes each finding at `high` or above; the orchestrator checks `medium` findings itself. |
 | 3 | `leo-live-check` | Customer-facing changes only. |
 | 4 | `leo-trust-but-verify` | Runs last, once, after the auto-fix loop: the only full run of the checks (`verify --full`) for the pull request. Returns the verdict. |
 

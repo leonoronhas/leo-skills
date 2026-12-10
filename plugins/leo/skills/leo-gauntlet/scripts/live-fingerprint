@@ -6,14 +6,67 @@
 # Usage: live-fingerprint BASE_BRANCH [PATHSPEC...]
 # PATHSPEC: the customer-facing entries from .agents/leo.md. With none, the
 # whole diff is hashed.
+#
+# Usage: live-fingerprint --field NAME BASE_BRANCH
+# Print the entries of adapter field NAME (for example security-paths), one
+# per line, as the merge-base with BASE_BRANCH has them, so a diff cannot
+# rewrite the globs that decide which lanes judge it. Prints `run` when the
+# field is blank or missing, and fails closed the same way when the base
+# cannot be resolved, has no adapter, or is HEAD itself while HEAD is not in
+# the default branch: the lane then runs on every diff. The
+# working copy is never read, since it is the thing under review.
 set -euo pipefail
-if [ $# -lt 1 ]; then
-  echo "usage: live-fingerprint BASE_BRANCH [PATHSPEC...]" >&2
+usage() {
+  echo "usage: live-fingerprint BASE_BRANCH [PATHSPEC...] | live-fingerprint --field NAME BASE_BRANCH" >&2
   exit 2
+}
+[ $# -ge 1 ] || usage
+cd "$(git rev-parse --show-toplevel)"
+
+if [ "$1" = --field ]; then
+  [ $# -eq 3 ] || usage
+  name=$2
+  base=$3
+  mb=$(git merge-base "$base" HEAD 2>/dev/null) || { echo run; exit 0; }
+  # A merge-base that is HEAD itself (BASE naming this branch) would let HEAD's
+  # own adapter pick the globs. Trust it only when HEAD is already in the
+  # default branch (origin/HEAD); otherwise fail closed.
+  if [ "$mb" = "$(git rev-parse HEAD)" ]; then
+    default=$(git symbolic-ref --quiet --short refs/remotes/origin/HEAD 2>/dev/null || true)
+    { [ -n "$default" ] && git merge-base --is-ancestor HEAD "$default"; } || { echo run; exit 0; }
+  fi
+  text=$(git show "$mb:.agents/leo.md" 2>/dev/null) || { echo run; exit 0; }
+  # The value may sit on the field line or in an indented list below it. HTML
+  # comments are dropped, so `<!-- none -->` reads as blank, and an inline
+  # comma list gives one entry per item.
+  entries=$(printf '%s\n' "$text" | awk -v key="$name" '
+    function emit(v,   n, i, part) {
+      gsub(/<!--[^>]*-->/, "", v)
+      n = split(v, part, ",")
+      for (i = 1; i <= n; i++) {
+        gsub(/^[ \t`]+|[ \t`]+$/, "", part[i])
+        if (part[i] != "") print part[i]
+      }
+    }
+    found && /^[ \t]+-([ \t]|$)/ {
+      v = $0; sub(/^[ \t]+-/, "", v); emit(v)
+      next
+    }
+    found { exit }
+    index($0, "- " key ":") == 1 {
+      found = 1
+      emit(substr($0, length("- " key ":") + 1))
+    }')
+  if [ -z "$entries" ]; then
+    echo run
+  else
+    printf '%s\n' "$entries"
+  fi
+  exit 0
 fi
+
 base=$1
 shift
-cd "$(git rev-parse --show-toplevel)"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 export GIT_INDEX_FILE="$tmp/index"

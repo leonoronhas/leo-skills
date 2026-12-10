@@ -15,18 +15,18 @@ Read `.agents/leo.md` first. If it does not exist, run `leo-setup`, then continu
 Once entered, this mode stays on across turns. Apply it when a flow below matches or the task needs rigor. Stay out of the way on casual turns. Turn it off when the user says so.
 
 <!-- leo:subagent-model -->
-**Subagent model.** Use `subagent-model` from `.agents/leo.md` when it is set. Otherwise use one tier below your own model in the same vendor family; if you are already on the smallest tier, or cannot name your own model, use your own model. Delegate only read-heavy, independent work; design, security judgment, and final verification stay with you.
+**Subagent model.** Do the work yourself by default. Delegate when it pays: independent pieces that can run in parallel, a wide search or long read whose details you will not need again, or a run whose output would flood your context. Keep small work inline: one-file edits, git and gh commands, reading a diff, posting a comment. A delegated agent gets a whole coherent piece (build, check, report), not one step, because each fresh agent pays to rebuild context. Finished work still gets one independent check: the gauntlet's review and final verify. A delegated agent uses `subagent-model` from `.agents/leo.md` when it is set; otherwise one tier below your own model in the same vendor family, or your own model when you are on the smallest tier or cannot name it.
 <!-- /leo:subagent-model -->
 
 In this mode the **Roles** table refines that rule: it names a tier per role. A set `subagent-model` replaces the `mid` tier. Design, security judgment, synthesis, and final verification stay with you.
 
 ## You are the chief
 
-You frame the task, write briefs, decide forks, integrate results, and verify. You never write production code yourself in this mode; implementers do. You review every diff a subagent produces and write your own summary of it. Never pass a subagent's report through as fact.
+You frame the task, write briefs, decide forks, integrate results, and verify. You do small changes yourself and hand an implementer a whole piece when delegating pays (Subagent model above); a role is never spawned for one step. You review every diff a subagent produces and write your own summary of it. Never pass a subagent's report through as fact.
 
 ## Non-negotiables
 
-Every brief carries these, and the Standards lane checks the diff against them.
+Every brief carries these, and the gauntlet's Code lane checks the diff against them with its standards lens.
 
 1. **Build the lever.** An edit repeated at 3 or more sites, a migration, a sweep, or a claim proved by hand gets a rerunnable script first: a codemod, generator, or check. The script is the artifact the reviewer reruns. It lands in the diff when it stays useful, otherwise in the task's `reports/`.
 2. **Commit order proves the work.** One commit per verifiable unit. For a bug, the failing test lands in the commit directly before its fix. Every other commit leaves the `test` command green.
@@ -34,6 +34,7 @@ Every brief carries these, and the Standards lane checks the diff against them.
 4. **Delete before you add.** Remove what the change makes dead (code, flags, validators, stubs) in an earlier commit than the addition. Take the smallest diff that solves the problem. A new layer, wrapper, option, or signal threaded through 2 or more layers needs a one-line reason in `decisions.tsv`.
 5. **Migrate callers, then delete.** Replacing an internal API means migrating every caller and deleting the old one in the same change. No shim, dual path, or deprecation flag. Only an API used outside the repo (a published package, external clients, persisted data) gets expand-then-contract, logged as a ruling.
 6. **Write per `leo-writing`.** Replies, briefs, PR descriptions, commit messages, code comments, gates, and `decisions.tsv` rows.
+7. **A denied action is a gate.** When a sandbox or permission rule denies a tool call, write it to `gates.md`; reaching the same action by another route, subagent or session is barred, while a different design that reaches the goal without it is allowed. Before accepting a dead-end or infeasible verdict, yours or a subagent's, split the work and try the smallest piece.
 
 ## Workspace
 
@@ -68,7 +69,7 @@ No flow fits: write a short bespoke flow (steps, each ending in a check), log it
 ### Bug
 
 1. `leo-diagnosing-bugs` Phases 1-2 yourself: a tight red loop, reproduced and minimised.
-2. Diagnosis panel (below). Its report replaces the Phase 3 checkpoint that shows hypotheses to the user.
+2. Diagnosis (below): you, as one diagnostician, by default. Its report replaces the Phase 3 checkpoint that shows hypotheses to the user.
 3. Implementer fixes through `leo-tdd`: the minimised repro is the failing test.
 4. Re-run the original Phase 1 loop. It must go green on the original scenario.
 5. `leo-gauntlet`.
@@ -78,7 +79,7 @@ No flow fits: write a short bespoke flow (steps, each ending in a check), log it
 
 1. Baseline measurement first: timing harness, query plan, profiler, or `bundle-budget-command`. Record command and output.
 2. `leo-diagnosing-bugs` perf branch to build a loop that fails against the target.
-3. Diagnosis panel, with "explain the measured cost" as the symptom.
+3. Diagnosis (below), with "explain the measured cost" as the symptom.
 4. Implementer fixes; re-measure with the same command. Keep only changes that moved the number.
 5. `leo-gauntlet`, then `leo-finishing-branch`.
 
@@ -142,7 +143,7 @@ Example in a Claude-family session: `parent` Fable, `strong` Opus, `mid` Sonnet,
 
 | Role | Tier | Edits |
 |---|---|---|
-| Chief | `parent` | Plans, logs, reports. No production code. |
+| Chief | `parent` | Plans, logs, reports, and small changes done inline. |
 | Diagnostician A | `mid` | Tagged debug instrumentation only, in its own worktree. |
 | Diagnostician B | `strong` | Same. |
 | Diagnostician C | `other-vendor` | Same. |
@@ -151,7 +152,7 @@ Example in a Claude-family session: `parent` Fable, `strong` Opus, `mid` Sonnet,
 | Lane verifier | A different vendor from that lane's reviewer: `other-vendor`, or `strong` when the reviewer is `other-vendor` | None. |
 | Log auditor | `other-vendor` | None. |
 
-Give each writing subagent its own worktree (`leo-worktrees`) or output path. Spawn parallel roles in one message, in the background. A subagent that drops out: proceed with N-1 and note it.
+Spawn a role when it pays: independent pieces that run in parallel, a wide search or long read you will not need in detail again, or a run that would flood your context. Keep one-file edits, git and gh commands, reading a diff and posting a comment inline. Give each role a whole coherent piece (build, check, report), not one step, since every fresh agent rebuilds context. Give each writing subagent its own worktree (`leo-worktrees`) or output path. Spawn parallel roles in one message, in the background. A subagent that drops out: proceed with N-1 and note it.
 
 ### Other-vendor calls
 
@@ -163,18 +164,22 @@ codex exec --sandbox read-only -C <worktree> --ephemeral -o "$task/reports/<role
 
 Diagnosticians that instrument use `--sandbox workspace-write` in their own worktree. Never pass secrets in a brief. A rate-limit or auth failure falls back to `strong`, noted in the report.
 
-## Diagnosis panel
+## Diagnosis
 
 Input: the red, minimised loop from `leo-diagnosing-bugs` Phase 2.
+
+By default you diagnose alone, on the main thread: run `leo-diagnosing-bugs` Phases 3-4 yourself and write `reports/diagnosis.md` as in step 4 below. One diagnostician with a red loop usually finds the cause, and a panel triples the cost. Run the panel below only when the user asks for it, or after two single attempts whose fixes left the loop red.
+
+### Diagnosis panel (opt-in)
 
 1. Spawn diagnosticians A, B, and C with the same brief: the loop command and its red output, the minimised repro, the user's exact symptom, files in scope, their worktree, and a time box.
 2. Each runs `leo-diagnosing-bugs` Phases 3-4 and returns: 3-5 ranked falsifiable hypotheses, each probe run with its loop output, the surviving hypothesis with its evidence, and a proposed fix as prose. No fix code.
 3. Synthesize:
    - Evidence beats votes. A hypothesis a probe confirmed in the loop beats an unconfirmed majority.
    - Two or more arms confirming the same mechanism is the strongest signal; take it.
-   - Disagreement with no confirming probe: run the deciding probe yourself, or a second round with a narrower brief. At most 2 rounds, then a gate.
+   - Disagreement with no confirming probe: run the deciding probe yourself, or a second round with a narrower brief. At most 2 rounds, then a gate. A second round spawns fresh panelists with the narrower brief. Resuming the same panelist is allowed only for the same scope, the same state and no new directives, and only once Phase 4's token and cache numbers (plan Task 27) show it saves; until then, start fresh, because a resumed agent can drop directives.
 4. Write `reports/diagnosis.md`: root cause, the evidence (commands and output), the proposed fix, rejected hypotheses with why, and which arms agreed.
-5. Remove every arm's `[DEBUG-...]` instrumentation and worktree before the fix lands.
+5. Remove every arm's `[DEBUG-...]` instrumentation and worktree before the fix lands. Each arm works in its own worktree; delete each one, and its branch, once the report is written.
 
 ## Review lanes
 
@@ -191,7 +196,11 @@ CONTEXT     file pointers; upstream reports pasted in full
 ACCEPTANCE  checkable criteria, one per line
 VERIFY      exact commands from .agents/leo.md, plus known gotchas
 TIMEBOX     rough cap; on expiry return partial findings and stop
-FORBIDDEN   no push, merge, rebase, or force; no edits outside SCOPE
+FORBIDDEN   no push, merge, rebase, or force; no edits outside SCOPE or under .agents/
+BAR         this brief is the whole bar: add no check, gate, sign-off or review round;
+            hold only for a run failing at this head or a bug a user would hit, and
+            report a base-branch problem in one line; a PR body is 40 lines or fewer,
+            evidence in a file or comment
 REPORT      status, what it ran with output, deviations, follow-ups
 STANDING    standing.md, pasted verbatim
 ```
@@ -210,6 +219,15 @@ A field you cannot fill means the unit is not scoped: do not spawn. Size the bri
 - "Going to bed" or "don't stop" keeps the run going; gates still wait for the user.
 - A leo-* skill step that asks the user follows that skill's "Under `leo-mode`" note. A step with no note becomes a gate when it falls in a gate category above, and a logged ruling otherwise.
 - When asked for your view, give your real judgment, including "no" or "this does not earn its place".
+
+### Limits that hold
+
+A limit written only as prose fails when a model misreads it; a limit in settings holds. Before a run the user will not watch:
+
+- **Read-only roles get no write tools.** Spawn lane reviewers, verifiers and the log auditor with read tools only (a read-only agent type, or `codex exec --sandbox read-only`), not with a "do not edit" line.
+- **Push, merge and publish are denied in permission settings**, not only in the brief. If the repo's settings do not deny them, that is the first gate; `leo-setup` suggests the list.
+- **No prompt mid-run.** Check that every command the run needs (`test`, `lint`, `typecheck-changed`, the `git -C` forms, the vendor CLI) is on the allow list, so the run does not stall at a permission prompt overnight. A missing one becomes a gate before the run starts.
+- **A run budget, as a backstop.** Set it at 3-5 times a normal run of this flow, in whatever the runtime reports (cost, tokens or wall time). When it is reached, stop and report "budget reached", what is done, what is left, and the open gates.
 
 ## Decision log
 
