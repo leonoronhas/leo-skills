@@ -207,10 +207,10 @@ Parallel with: Task 16. Depends on Tasks 12, 14 (same files).
 [multi-agent, automations] Limits written as prose fail; limits in settings hold.
 **Files:** Modify `plugins/leo/skills/leo-mode/SKILL.md` (guardrails section), `plugins/leo/skills/leo-setup/SKILL.md` (suggest an allow/deny list).
 Parallel with: Task 15. Depends on Task 14 (same file).
-- [ ] Reviewers, verifiers and auditors are spawned without write tools; push, merge and publish are denied in permission settings, not only in prose.
-- [ ] Before an unattended run, check that its commands will not stop at a permission prompt; `leo-setup` suggests an allow/deny list.
-- [ ] Run budget: 3-5x a normal run, a backstop, ending with "budget reached" and what is left [automations].
-- [ ] Commit `feat(mode): unattended runs use settings limits and a run budget`.
+- [x] Reviewers, verifiers and auditors are spawned without write tools; push, merge and publish are denied in permission settings, not only in prose.
+- [x] Before an unattended run, check that its commands will not stop at a permission prompt; `leo-setup` suggests an allow/deny list.
+- [x] Run budget: 3-5x a normal run, a backstop, ending with "budget reached" and what is left [automations].
+- [x] Commit `feat(mode): unattended runs use settings limits and a run budget`.
 
 ### Task 17: ci/pr-review (own PR, Phase 2b, no plugin bump)
 [code-review] Second reviews repeat the first; pre-existing bugs are dropped; large diffs are skipped.
