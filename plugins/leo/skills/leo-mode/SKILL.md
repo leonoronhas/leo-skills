@@ -68,7 +68,7 @@ No flow fits: write a short bespoke flow (steps, each ending in a check), log it
 ### Bug
 
 1. `leo-diagnosing-bugs` Phases 1-2 yourself: a tight red loop, reproduced and minimised.
-2. Diagnosis panel (below). Its report replaces the Phase 3 checkpoint that shows hypotheses to the user.
+2. Diagnosis (below): you, as one diagnostician, by default. Its report replaces the Phase 3 checkpoint that shows hypotheses to the user.
 3. Implementer fixes through `leo-tdd`: the minimised repro is the failing test.
 4. Re-run the original Phase 1 loop. It must go green on the original scenario.
 5. `leo-gauntlet`.
@@ -78,7 +78,7 @@ No flow fits: write a short bespoke flow (steps, each ending in a check), log it
 
 1. Baseline measurement first: timing harness, query plan, profiler, or `bundle-budget-command`. Record command and output.
 2. `leo-diagnosing-bugs` perf branch to build a loop that fails against the target.
-3. Diagnosis panel, with "explain the measured cost" as the symptom.
+3. Diagnosis (below), with "explain the measured cost" as the symptom.
 4. Implementer fixes; re-measure with the same command. Keep only changes that moved the number.
 5. `leo-gauntlet`, then `leo-finishing-branch`.
 
@@ -163,18 +163,22 @@ codex exec --sandbox read-only -C <worktree> --ephemeral -o "$task/reports/<role
 
 Diagnosticians that instrument use `--sandbox workspace-write` in their own worktree. Never pass secrets in a brief. A rate-limit or auth failure falls back to `strong`, noted in the report.
 
-## Diagnosis panel
+## Diagnosis
 
 Input: the red, minimised loop from `leo-diagnosing-bugs` Phase 2.
+
+By default you diagnose alone, on the main thread: run `leo-diagnosing-bugs` Phases 3-4 yourself and write `reports/diagnosis.md` as in step 4 below. One diagnostician with a red loop usually finds the cause, and a panel triples the cost. Run the panel below only when the user asks for it, or after two single attempts whose fixes left the loop red.
+
+### Diagnosis panel (opt-in)
 
 1. Spawn diagnosticians A, B, and C with the same brief: the loop command and its red output, the minimised repro, the user's exact symptom, files in scope, their worktree, and a time box.
 2. Each runs `leo-diagnosing-bugs` Phases 3-4 and returns: 3-5 ranked falsifiable hypotheses, each probe run with its loop output, the surviving hypothesis with its evidence, and a proposed fix as prose. No fix code.
 3. Synthesize:
    - Evidence beats votes. A hypothesis a probe confirmed in the loop beats an unconfirmed majority.
    - Two or more arms confirming the same mechanism is the strongest signal; take it.
-   - Disagreement with no confirming probe: run the deciding probe yourself, or a second round with a narrower brief. At most 2 rounds, then a gate.
+   - Disagreement with no confirming probe: run the deciding probe yourself, or a second round with a narrower brief. At most 2 rounds, then a gate. A second round spawns fresh panelists with the narrower brief. Resuming the same panelist is allowed only for the same scope, the same state and no new directives, and only once Phase 4's token and cache numbers (plan Task 27) show it saves; until then, start fresh, because a resumed agent can drop directives.
 4. Write `reports/diagnosis.md`: root cause, the evidence (commands and output), the proposed fix, rejected hypotheses with why, and which arms agreed.
-5. Remove every arm's `[DEBUG-...]` instrumentation and worktree before the fix lands.
+5. Remove every arm's `[DEBUG-...]` instrumentation and worktree before the fix lands. Each arm works in its own worktree; delete each one, and its branch, once the report is written.
 
 ## Review lanes
 

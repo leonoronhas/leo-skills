@@ -191,9 +191,9 @@ Parallel with: Tasks 12, 14. Depends on Tasks 8, 9, 10.
 ### Task 14: leo-mode diagnosis panel is opt-in
 **Files:** Modify `plugins/leo/skills/leo-mode/SKILL.md:170-171`.
 Parallel with: Tasks 12, 13.
-- [ ] Default: one diagnostician (the main thread). The A/B/C panel runs only when the user asks or after two failed single attempts, each in its own worktree, cleaned afterward.
-- [ ] A second panel round resumes the same panelist only for same scope, same state and no new directives, and only after Task 27's numbers [caching]; otherwise fresh.
-- [ ] Commit `feat(mode): diagnosis panel is opt-in`.
+- [x] Default: one diagnostician (the main thread). The A/B/C panel runs only when the user asks or after two failed single attempts, each in its own worktree, cleaned afterward.
+- [x] A second panel round resumes the same panelist only for same scope, same state and no new directives, and only after Task 27's numbers [caching]; otherwise fresh.
+- [x] Commit `feat(mode): diagnosis panel is opt-in`.
 
 ### Task 15: a denied action is a gate; dead ends get split first
 [multi-agent] A sandbox denial is the user's limit, not an obstacle; and "infeasible" verdicts need a real attempt.
