@@ -31,6 +31,7 @@ jobs:
             skip_reason: ${{ steps.context.outputs.skip_reason }}
             skills: ${{ steps.context.outputs.skills }}
             review_status: ${{ steps.status.outputs.review_status }}
+            review_scoped: ${{ steps.context.outputs.review_scoped }}
         steps:
             - name: Check out the trusted base with complete history
               continue-on-error: true
@@ -75,6 +76,20 @@ jobs:
                       });
 
                       core.setOutput('reviews_used', publisher.readReviewsUsed(comments));
+                      // A second review diffs from the head the first one saw and gets its findings,
+                      // read back from our own inline comments, so it checks the fixes and repeats nothing.
+                      core.setOutput('reviewed_head', publisher.readReviewedHead(comments));
+                      const reviewComments = await github.paginate(github.rest.pulls.listReviewComments, {
+                        ...context.repo,
+                        pull_number: context.issue.number,
+                        per_page: 100,
+                      });
+                      const fs = require('node:fs');
+                      fs.mkdirSync(`${process.env.GITHUB_WORKSPACE}/.codex-review`, { recursive: true });
+                      fs.writeFileSync(
+                        `${process.env.GITHUB_WORKSPACE}/.codex-review/earlier-findings.json`,
+                        JSON.stringify(publisher.earlierFindings(reviewComments)),
+                      );
 
             - name: Prepare review context
               id: context
@@ -84,6 +99,8 @@ jobs:
                   HEAD_SHA: ${{ github.event.pull_request.head.sha }}
                   HEAD_REF: ${{ github.event.pull_request.head.ref }}
                   REVIEWS_USED: ${{ steps.budget.outputs.reviews_used }}
+                  REVIEWED_HEAD_SHA: ${{ steps.budget.outputs.reviewed_head }}
+                  EARLIER_FINDINGS_FILE: .codex-review/earlier-findings.json
                   ISSUE_ID_PATTERN: ${{ vars.ISSUE_ID_PATTERN }}
                   LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
                   GITHUB_TOKEN: ${{ github.token }}
@@ -121,7 +138,7 @@ jobs:
               continue-on-error: true
               if: steps.context.outputs.should_review == 'true'
               env:
-                  BASE_SHA: ${{ github.event.pull_request.base.sha }}
+                  BASE_SHA: ${{ steps.context.outputs.review_base || github.event.pull_request.base.sha }}
                   HEAD_SHA: ${{ github.event.pull_request.head.sha }}
                   CODEX_FINAL_MESSAGE: ${{ steps.codex.outputs.final-message }}
                   REVIEW_OUTPUT_FILE: .codex-review/findings.json
@@ -209,6 +226,7 @@ jobs:
                   REVIEW_STATUS: ${{ needs.review.outputs.review_status }}
                   SKIP_REASON: ${{ needs.review.outputs.skip_reason }}
                   REVIEW_SKILLS: ${{ needs.review.outputs.skills }}
+                  REVIEW_SCOPED: ${{ needs.review.outputs.review_scoped }}
                   REVIEWED_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
               with:
                   github-token: ${{ github.token }}
@@ -278,7 +296,13 @@ jobs:
                         });
                         // The planner needs every comment, not just ours: replies are how it knows
                         // which threads a human joined and must not be deleted.
-                        const plan = publisher.planReviewComments(findings, reviewComments);
+                        // A pre-existing bug off the diff cannot anchor inline; the status comment lists it.
+                        const plan = publisher.planReviewComments(
+                          findings.filter((finding) => finding.in_diff !== false),
+                          reviewComments,
+                          undefined,
+                          { scoped: process.env.REVIEW_SCOPED === 'true' },
+                        );
 
                         for (const commentId of plan.delete) {
                           await github.rest.pulls.deleteReviewComment({ owner, repo, comment_id: commentId });

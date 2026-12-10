@@ -226,8 +226,8 @@ Parallel with: Task 15. Depends on Task 14 (same file).
 [code-review] Second reviews repeat the first; pre-existing bugs are dropped; large diffs are skipped.
 **Files:** Modify `ci/pr-review/publish-review.mjs:88-99`, `ci/pr-review/validate-output.mjs:132`, `ci/pr-review/prepare-context.mjs:118-123`; tests beside them in `ci/pr-review/*.test.mjs`.
 Parallel with: everything else in Phase 2 (disjoint tree). Not part of release 0.8.0 unless it touches `plugins/`.
-- [ ] **Step 1: Failing tests:** (a) review 2 context holds only the fix diff plus earlier findings; (b) findings fingerprint by path, line and class, not wording; (c) a pre-existing bug is posted with a `pre-existing` tag; (d) a diff over 3000 lines is reviewed, not skipped.
-- [ ] **Step 2-4:** Run red, implement, run green. Check command. Commit `fix(ci): pr-review second pass, fingerprints, pre-existing tag, big diffs`.
+- [x] **Step 1: Failing tests:** (a) review 2 context holds only the fix diff plus earlier findings; (b) findings fingerprint by path, line and class, not wording; (c) a pre-existing bug is posted with a `pre-existing` tag; (d) a diff over 3000 lines is reviewed, not skipped.
+- [x] **Step 2-4:** Run red, implement, run green. Check command. Commit `fix(ci): pr-review second pass, fingerprints, pre-existing tag, big diffs`.
 
 ### Task 18: Release 0.8.0
 **Files:** `plugin.json`, `CHANGELOG.md`.

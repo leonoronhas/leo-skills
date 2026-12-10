@@ -13,12 +13,14 @@ const execFile = promisify(execFileCallback)
 import {
     MARKER_PREFIX,
     MAX_REVIEWS,
+    earlierFindings,
     escapeInline,
     findStatusComment,
     fingerprintFinding,
     parseReviewsUsed,
     planReviewComments,
     readReviewFindings,
+    readReviewedHead,
     readReviewsUsed,
     renderFindingBody,
     renderReviewBody,
@@ -57,7 +59,7 @@ const bug = {
 test('renders a finding as an inline comment body', () => {
     const body = renderFindingBody({ ...bug, problem: 'Breaks <Widget> for @everyone' })
 
-    assert.match(body, new RegExp(`^${MARKER_PREFIX} finding:[0-9a-f]{16} -->`))
+    assert.match(body, new RegExp(`^${MARKER_PREFIX} finding:[0-9a-f]{16} class:bug -->`))
     assert.match(body, /🔴 \*\*bug\*\*/)
     assert.match(body, /&lt;Widget&gt;/)
     assert.ok(!body.includes('@everyone'))
@@ -539,11 +541,65 @@ test('keeps counts out of the immutable review body', () => {
     assert.equal(/\d+ findings?/.test(body), false)
 })
 
-test('fingerprints separate findings that differ only in their suggestion', () => {
-    assert.notEqual(
-        fingerprintFinding(bug),
-        fingerprintFinding({ ...bug, suggestion: 'return total' })
-    )
+test('fingerprints by path, line and class, not by wording', () => {
+    const classed = { ...bug, class: 'wrong-return' }
+    assert.equal(fingerprintFinding(classed), fingerprintFinding({ ...classed, problem: 'Gives back a stale value', fix: 'Return total', suggestion: 'return total' }))
+    assert.notEqual(fingerprintFinding(classed), fingerprintFinding({ ...classed, line: 13 }))
+    assert.notEqual(fingerprintFinding(classed), fingerprintFinding({ ...classed, path: 'src/other.ts' }))
+    assert.notEqual(fingerprintFinding(classed), fingerprintFinding({ ...classed, class: 'race' }))
+    // A finding without a class falls back to its severity, so old output still fingerprints.
+    assert.equal(fingerprintFinding(bug), fingerprintFinding({ ...bug, problem: 'Reworded' }))
+})
+
+test('a reworded finding on the same line keeps its thread', () => {
+    const classed = { ...bug, class: 'wrong-return' }
+    const plan = planReviewComments([{ ...classed, problem: 'Gives back a stale value' }], [botComment(1, 12, renderFindingBody(classed))])
+    assert.deepEqual(plan.keep, [1])
+    assert.deepEqual(plan.create, [])
+})
+
+test('a scoped second review keeps earlier threads it did not repeat', () => {
+    const earlier = { ...bug, class: 'wrong-return' }
+    const fresh = { ...bug, line: 30, class: 'race' }
+    const comments = [botComment(1, 12, renderFindingBody(earlier))]
+    assert.deepEqual(planReviewComments([fresh], comments).delete, [1], 'a full review retires what it no longer reports')
+    const scoped = planReviewComments([fresh], comments, undefined, { scoped: true })
+    assert.deepEqual(scoped.delete, [])
+    assert.deepEqual(scoped.create, [fresh])
+})
+
+test('reads the reviewed head from the status comment marker', () => {
+    const status = { user: { type: 'Bot', login: 'github-actions[bot]' }, body: `${MARKER_PREFIX} head:abc1234 reviews:1 -->\nReviewed` }
+    assert.equal(readReviewedHead([status]), 'abc1234')
+    assert.equal(readReviewedHead([]), '')
+})
+
+test('reads earlier findings back out of our own review comments', () => {
+    const earlier = { ...bug, class: 'wrong-return' }
+    const comments = [
+        botComment(1, 12, renderFindingBody(earlier)),
+        { id: 2, path: bug.path, line: 3, body: 'a human comment', user: { type: 'User' } }
+    ]
+    assert.deepEqual(earlierFindings(comments), [
+        { path: bug.path, line: 12, severity: 'bug', class: 'wrong-return', problem: 'Returns the wrong value' }
+    ])
+})
+
+test('tags a pre-existing bug and lists one outside the diff in the status comment', () => {
+    const old = { ...bug, class: 'null-deref', pre_existing: true }
+    assert.match(renderFindingBody(old), /pre-existing/)
+    const body = renderStatusComment({
+        headSha: 'abc123',
+        state: 'reviewed',
+        findings: [old, { ...old, line: 400, in_diff: false }],
+        unanchored: [],
+        specStatus: 'verified',
+        specNote: '',
+        runUrl: 'https://example.test/run',
+        reviewsUsed: 1
+    })
+    assert.match(body, /Pre-existing, outside this diff/)
+    assert.match(body, /L400/)
 })
 
 test('carries a copy-pasteable agent prompt on every finding', () => {
@@ -803,6 +859,11 @@ test('the budget step reads the tally off the previous status comment', async ()
                         }
                     ]
                 })
+            },
+            pulls: {
+                listReviewComments: async () => ({
+                    data: [botComment(5, 12, renderFindingBody({ ...bug, class: 'wrong-return' }))]
+                })
             }
         }
     }
@@ -819,6 +880,8 @@ test('the budget step reads the tally off the previous status comment', async ()
             context,
             core
         )
+        const earlier = JSON.parse(await readFile(join(workspace, '.codex-review/earlier-findings.json'), 'utf8'))
+        assert.deepEqual(earlier.map((f) => [f.path, f.line, f.class]), [[bug.path, 12, 'wrong-return']])
     } finally {
         if (previous === undefined) delete process.env.GITHUB_WORKSPACE
         else process.env.GITHUB_WORKSPACE = previous
