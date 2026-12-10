@@ -132,6 +132,7 @@ Work in this order: merge conflicts, then review threads, then CI.
   - Infrastructure or flake: one fresh run, once. An identical second failure was never flake; read the logs.
   - A failure in the diff's own code: fix it with a failing test first.
 - Batch every fix into one push wave. Under `leo-mode`, each push wave is a gate.
+- Three fix rounds at most for the same finding or failing check. After the third, stop and rethink the approach, or hand it to the user (under `leo-mode`, a gate): a fourth round of the same fix mostly burns tokens on a wrong approach.
 - Stop when the forge reports the PR mergeable with checks green and no unresolved blocking threads. Never merge from here; merging is the user's call.
 
 ## Review Thread Replies

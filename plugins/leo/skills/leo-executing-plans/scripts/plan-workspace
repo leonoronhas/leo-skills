@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Resolve and ensure the git-ignored directory that holds one plan's scratch:
-# ledger, task briefs, implementer reports, review packages. Prints its
+# ledger, task briefs, implementer reports. Prints its
 # absolute path.
 #
 # One directory per plan (.agents/executing-plans/<plan-basename>/) so a

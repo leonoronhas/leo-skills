@@ -21,7 +21,8 @@ Dispatch a subagent:
     It contains the full task text from the plan, with the exact values to use verbatim.
 
     **Files you own:** [OWNED_FILES — the only files you may create or edit.
-    Other tasks may be running in this same working tree at the same time.]
+    Nothing under `.agents/` is yours except your report file: the adapter
+    and the ledger decide how this work is judged.]
 
     **Context:** [Where this fits, dependencies, architectural context]
 
@@ -39,16 +40,29 @@ Dispatch a subagent:
     ## Git Belongs to the Controller
 
     Do not commit, and do not run any git command that changes state (`add`,
-    `commit`, `stash`, `checkout`, `reset`, `clean`). Other tasks share this
-    working tree. Skip any commit or push steps in the brief.
+    `commit`, `stash`, `checkout`, `reset`, `clean`). The controller integrates
+    and commits. Skip any commit or push steps in the brief. If you work in a
+    worktree of your own, write git commands with its path
+    (`git -C <absolute worktree path> ...`).
 
     Formatting follows `formatting-owner` in `.agents/leo.md`: `command` means
     run the `format` command before reporting; `hook` or `none` means do not
     reformat files.
 
     **You do not dispatch subagents.** Do all of this work yourself. Never
-    spawn one, above all a reviewer: self-review means reading your own diff,
-    and the controller dispatches the real review after you report.
+    spawn one, above all a reviewer: self-review means reading your own diff.
+    The controller checks your task after you report; code review runs once,
+    over the whole branch, before the pull request.
+
+    ## The Bar
+
+    - The brief is the whole bar. Add no check, gate, sign-off or review round
+      above it.
+    - Hold your report back only for a run that fails at this head or a bug a
+      user would hit. A problem that was already on the base branch gets one
+      line in your report, not a fix.
+    - If the brief asks you for PR text, keep the body to 40 lines or fewer and
+      put the evidence in a file or a comment.
 
     ## Code Organization
 
@@ -81,14 +95,13 @@ Dispatch a subagent:
     - Discipline: no overbuilding (YAGNI), existing patterns followed, only files I own touched?
     - Testing: tests verify behavior, not mocks? Each new test seen failing before the code that passes it? Output pristine?
 
-    ## After Review Findings
+    ## After Findings
 
-    If the task review finds issues, you will be resumed with the findings.
-    Fix them, re-run the tests covering the amended code, and append a fix
-    report to your report file: what you changed, the covering tests, the
-    command, and the output. Reviewers will not re-run tests; your report is
-    the evidence. Behavior fixes get their own RED then GREEN. Then reply with
-    the same short status contract.
+    If the controller's check finds issues, you will be resumed with the
+    findings. Fix them, re-run the tests covering the amended code, and append
+    a fix report to your report file: what you changed, the covering tests,
+    the command, and the output. Behavior fixes get their own RED then GREEN.
+    Then reply with the same short status contract.
 
     ## Report Format
 
