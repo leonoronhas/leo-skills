@@ -165,16 +165,16 @@ Parallel with: Tasks 8, 9.
 ### Task 12: executing-plans drops per-task review; cap of 3 implementers
 **Files:** Modify `plugins/leo/skills/leo-executing-plans/SKILL.md` (:83-85 parallel rule, :112 reviewer step, :135-162 re-review loop, :178 verify loop). Delete `task-reviewer-prompt.md`, `re-review-prompt.md`. Delete `scripts/review-package` only if `git grep review-package` shows no remaining user after the edit; delete its tests in `tests/scripts.test.mjs` with it. Modify `implementer-prompt.md` (remove reviewer references; :66-72 is Task 15's). Modify `plugins/leo/skills/leo-tdd/SKILL.md:154` and `plugins/leo/skills/leo-receiving-review/SKILL.md:122-135` (cap lines only).
 Parallel with: Tasks 13, 14 (disjoint skills). Depends on Task 11 (same file). Phase 3's executing-plans trim (Task 23) runs after this merges.
-- [ ] Decision 1: review happens once, at the gauntlet. The implementer's scoped checks and the orchestrator reading the diff stay.
-- [ ] :83: at most 3 implementers in flight; the rest queue.
-- [ ] One isolation rule for parallel writers: a worktree each; :83 and :85 disagree today [multi-agent].
-- [ ] After the per-task reviewer goes, the controller reruns each task's focused test itself [multi-agent]: the reviewer was the only independent run.
-- [ ] Fix loops stop at 3 rounds, then rethink or hand to a human, in executing-plans, leo-tdd and receiving-review; the gauntlet keeps its 2 [code-review, verification]: an uncapped loop burns tokens on a wrong approach.
-- [ ] Ownership check uses `git status --porcelain --ignored`; briefs forbid `.agents/` [multi-agent]: control files must not be edited by a worker.
-- [ ] Batch small same-shape tasks into one dispatch; a final-review fix wave is one dispatch with the full findings list [superpowers]. Do not copy upstream's 5-round loop or model escalation.
-- [ ] `implementer-prompt.md` and the leo-mode brief carry three rules [pstack]: the bar in the brief is the whole bar (add no check, gate, sign-off or review round above it); hold only for a failing run at this head or a bug a user would hit, and report a base problem in one line; a PR body is 40 lines or fewer with evidence in a file or comment.
-- [ ] `git grep -n "task-reviewer\|re-review\|task reviewer" -- plugins README.md tests` returns nothing.
-- [ ] Check command. Commit `feat(executing-plans): no per-task reviewer; cap parallel implementers at 3`.
+- [x] Decision 1: review happens once, at the gauntlet. The implementer's scoped checks and the orchestrator reading the diff stay.
+- [x] :83: at most 3 implementers in flight; the rest queue.
+- [x] One isolation rule for parallel writers: a worktree each; :83 and :85 disagree today [multi-agent].
+- [x] After the per-task reviewer goes, the controller reruns each task's focused test itself [multi-agent]: the reviewer was the only independent run.
+- [x] Fix loops stop at 3 rounds, then rethink or hand to a human, in executing-plans, leo-tdd and receiving-review; the gauntlet keeps its 2 [code-review, verification]: an uncapped loop burns tokens on a wrong approach.
+- [x] Ownership check uses `git status --porcelain --ignored`; briefs forbid `.agents/` [multi-agent]: control files must not be edited by a worker.
+- [x] Batch small same-shape tasks into one dispatch; a final-review fix wave is one dispatch with the full findings list [superpowers]. Do not copy upstream's 5-round loop or model escalation.
+- [x] `implementer-prompt.md` and the leo-mode brief carry three rules [pstack]: the bar in the brief is the whole bar (add no check, gate, sign-off or review round above it); hold only for a failing run at this head or a bug a user would hit, and report a base problem in one line; a PR body is 40 lines or fewer with evidence in a file or comment.
+- [x] `git grep -n "task-reviewer\|re-review\|task reviewer" -- plugins README.md tests` returns nothing.
+- [x] Check command. Commit `feat(executing-plans): no per-task reviewer; cap parallel implementers at 3`.
 
 ### Task 13: gauntlet: one combined reviewer, path-triggered lanes
 **Files:** Modify `plugins/leo/skills/leo-gauntlet/SKILL.md` (:37 stage 2, :53-66 lanes), `plugins/leo/skills/leo-setup/SKILL.md` (template near `customer-facing`, plus one inspection-table line so setup suggests paths from the repo's auth, webhook and query directories), `plugins/leo/skills/leo-code-review/SKILL.md` (bug brief, diff scope). Task 9 already added `--field`; use it here, do not rebuild glob matching. Modify `gate-check` and its test only if the report format names lanes.

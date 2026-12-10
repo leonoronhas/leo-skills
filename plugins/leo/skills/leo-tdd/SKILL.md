@@ -151,7 +151,7 @@ Same single-file command as RED. Confirm:
 - Test passes
 - Output pristine (no errors, warnings)
 
-**Test fails?** Fix code, not test.
+**Test fails?** Fix code, not test. After three fix attempts that leave the same test red, stop: rethink the approach or the test's premise, and if that does not help, report BLOCKED with what you tried. A fourth attempt at the same approach mostly burns tokens on a wrong one.
 
 The `test` suite scoped to the affected package and the `typecheck` command run once, after the last slice, before reporting. Run whichever of the two the affected package defines. A change with neither runs the check the task names.
 
