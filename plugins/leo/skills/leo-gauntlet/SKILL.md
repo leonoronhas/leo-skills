@@ -14,7 +14,7 @@ Read `.agents/leo.md` first. If it does not exist, run `leo-setup`, then continu
 Thin orchestrator. It holds no review logic; each stage is its own skill. Run from the repo root. `base-branch` must be set.
 
 <!-- leo:subagent-model -->
-**Subagent model.** Use `subagent-model` from `.agents/leo.md` when it is set. Otherwise use one tier below your own model in the same vendor family; if you are already on the smallest tier, or cannot name your own model, use your own model. Delegate only read-heavy, independent work; design, security judgment, and final verification stay with you.
+**Subagent model.** Do the work yourself by default. Delegate when it pays: independent pieces that can run in parallel, a wide search or long read whose details you will not need again, or a run whose output would flood your context. Keep small work inline: one-file edits, git and gh commands, reading a diff, posting a comment. A delegated agent gets a whole coherent piece (build, check, report), not one step, because each fresh agent pays to rebuild context. Finished work still gets one independent check: the gauntlet's review and final verify. A delegated agent uses `subagent-model` from `.agents/leo.md` when it is set; otherwise one tier below your own model in the same vendor family, or your own model when you are on the smallest tier or cannot name it.
 <!-- /leo:subagent-model -->
 
 ## Setup
@@ -34,7 +34,7 @@ Run in this order. Do not reorder; reviews must see final code.
 |---|---|---|
 | 1 | `leo-simplify` | First. Its edits go in the edit list. |
 | 1b | Mechanical checks | Right after simplify, before the review lanes. See below. |
-| 2 | Review | See below. One Code lane always; Security and Performance when the diff touches their paths. At most 3 reviewers, in parallel, on the same diff. You run the Tests check yourself. |
+| 2 | Review | See below. A small diff is reviewed by you, inline. Otherwise one Code lane always, Security and Performance when the diff touches their paths: at most 3 reviewers, in parallel, on the same diff. You run the Tests check yourself. |
 | 3 | `leo-live-check` | Conditional; see below. |
 | 4 | `leo-trust-but-verify` | Last, once, after the auto-fix loop. It runs `scripts/verify --full`, the only full run of the checks for this pull request, and returns the verdict. Never reuse an earlier verdict. |
 
@@ -51,6 +51,8 @@ When `ci-runs-checks` is `no` or blank, there is no CI gate: the gauntlet's own 
 ### Stage 2: review
 
 The diff is the branch's whole change: `git diff --merge-base <base-branch>` (committed and uncommitted work) plus untracked files (`git ls-files --others --exclude-standard`, read in full).
+
+**Scale to the change.** A small diff is one of about 50 changed lines or fewer (`git diff --shortstat --merge-base <base-branch>`, plus the lines of untracked files) that touches no `Risk areas` entry, no `security-paths` glob, no migration, nothing under `.agents/` and no agent-instruction file. Review it yourself, in one pass, through `leo-code-review`'s bugs and standards lenses and `leo-security-review`'s checklist, and confirm each finding by reading the code it names. Spawn no lane subagents: for a diff this size a fresh reviewer spends more rebuilding context than the review costs. Record `scale: small` in the report's per-stage status; the Tests check and stage 4 run as usual. Every other diff gets the lanes below and `scale: full`.
 
 Tiers, used here and by `leo-mode`:
 
@@ -138,7 +140,7 @@ result: pass|fail
 `verdict` is from the final `leo-trust-but-verify` run. Then:
 
 1. Findings table, merged across stages, deduplicated, ranked by severity: `severity | stage | file:line | finding | status` (`fixed`, `open`, `judgment call`, `pre-existing`). `pre-existing` is a finding that is already on the base branch; it never fails the result, and a check red on the base is still NOT YET. A report for a new tree carries forward the earlier report's findings whose code is unchanged, with their status, instead of finding them again.
-2. Per-stage status: `ran`, `skipped: <reason>` (cite the earlier run for a fingerprint skip), or `not run: <reason>`, plus the count fixed.
+2. Per-stage status: `ran`, `skipped: <reason>` (cite the earlier run for a fingerprint skip), or `not run: <reason>`, plus the count fixed. Stage 2 also gives `scale: small` or `scale: full`.
 3. Edit list: every file changed by the gauntlet and why.
 
 `result: pass` requires verdict `PROVEN` and no open finding at `high` or `blocker`. Otherwise `fail`.

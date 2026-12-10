@@ -44,7 +44,9 @@ BEFORE saying "done", "fixed", "working", "passing", "implemented", "ready to sh
 4. **Match output to claim** — does it actually confirm?
 5. **Only then** make the claim, citing the evidence
 
-For the adapter's checks, run `scripts/verify` from this skill's directory. It runs `typecheck-changed` (or `typecheck` when that is blank), `lint`, `test`, and `build` from `.agents/leo.md`, fails on leftover `__*` scratch files, and writes a transcript. `--full` runs the full `typecheck` instead, and `--gate` runs the adapter's `gate` instead of the four checks; only `leo-gauntlet`'s final stage passes them. Each command waits its turn behind a machine-wide lock, so checks from several sessions run one at a time; the wait can last up to 30 minutes (`LEO_LOCK_TIMEOUT`), so run `verify` in the background or with a long timeout. Cite its summary lines and transcript path.
+For the adapter's checks, run `scripts/verify` from this skill's directory. It runs `typecheck-changed` (or `typecheck` when that is blank), `lint`, `test`, and `build` from `.agents/leo.md`, fails on leftover `__*` scratch files, and writes a transcript. `--full` runs the full `typecheck` instead, and `--gate` runs the adapter's `gate` instead of the four checks; only `leo-gauntlet`'s final stage passes them. Each command waits its turn behind a machine-wide lock, so checks from several sessions run one at a time; the wait can last up to 30 minutes (`LEO_LOCK_TIMEOUT`). Run a long command like `verify` in the background and wait for it to finish instead of polling it. Cite its summary lines and transcript path.
+
+While iterating, run the scoped checks (`typecheck-changed` and the affected tests); the full gate runs once, on the finished tree.
 
 A claim of equality ("identical", "unchanged", "same output") needs a byte compare (`cmp` or a checksum) shown in the evidence, not a read of a diff summary. "CI will check it" is not evidence when the project has no working CI: run the local gate and show its output.
 

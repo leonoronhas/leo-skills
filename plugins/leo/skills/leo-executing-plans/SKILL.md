@@ -13,7 +13,7 @@ Read `.agents/leo.md` first. If it does not exist, run `leo-setup`, then continu
 
 A bug surfaced mid-task (yours or an implementer's) goes to `leo-diagnosing-bugs` first, before any fix dispatch.
 
-Execute a plan by dispatching a fresh implementer subagent per task and integrating the results yourself: you read every diff, rerun each task's focused test, and commit. No reviewer runs per task: code review happens once, over the whole branch, in `leo-gauntlet`. Subagents get isolated context and never inherit your session's history; you build exactly what they need and keep your own context for coordination.
+Execute a plan task by task. Do a small task yourself, through `leo-tdd`; dispatch a fresh implementer for a task that is a whole piece worth a fresh context (its own tests, more than a one-file edit) or that can run in parallel with others. Either way you read every diff, rerun each task's focused test, and commit. No reviewer runs per task: code review happens once, over the whole branch, in `leo-gauntlet`. Subagents get isolated context and never inherit your session's history; you build exactly what they need and keep your own context for coordination.
 
 **Narration:** keep between-call narration brief; the ledger and the tool results carry the record.
 
@@ -30,7 +30,7 @@ Use when a plan exists and its tasks are mostly independent. Without a plan, use
 ## The Process
 
 1. Setup: worktree, ledger check, read plan, pre-flight scan.
-2. Per task: dispatch the implementer ([implementer-prompt.md](implementer-prompt.md)); answer its questions.
+2. Per task: do it yourself when it is small, or dispatch the implementer ([implementer-prompt.md](implementer-prompt.md)) and answer its questions.
 3. A report without RED evidence is not DONE: re-dispatch to redo the task test-first.
 4. Check ownership, read the diff against the brief, rerun the task's focused test yourself, commit.
 5. Clean: append the completion line to the ledger, mark the todo complete.
@@ -62,7 +62,7 @@ Write the table to the ledger. Rule on everything you find before execution begi
 ## Model Selection
 
 <!-- leo:subagent-model -->
-**Subagent model.** Use `subagent-model` from `.agents/leo.md` when it is set. Otherwise use one tier below your own model in the same vendor family; if you are already on the smallest tier, or cannot name your own model, use your own model. Delegate only read-heavy, independent work; design, security judgment, and final verification stay with you.
+**Subagent model.** Do the work yourself by default. Delegate when it pays: independent pieces that can run in parallel, a wide search or long read whose details you will not need again, or a run whose output would flood your context. Keep small work inline: one-file edits, git and gh commands, reading a diff, posting a comment. A delegated agent gets a whole coherent piece (build, check, report), not one step, because each fresh agent pays to rebuild context. Finished work still gets one independent check: the gauntlet's review and final verify. A delegated agent uses `subagent-model` from `.agents/leo.md` when it is set; otherwise one tier below your own model in the same vendor family, or your own model when you are on the smallest tier or cannot name it.
 <!-- /leo:subagent-model -->
 
 Implementers take that model. Set it explicitly when dispatching, because an omitted model inherits yours. One adjustment: an implementer BLOCKED for lack of reasoning is re-dispatched one tier up, never above your own.
@@ -140,7 +140,7 @@ Everything else enters the loop. A fix round is one fix dispatch, then you read 
 
 **After each round,** append to the ledger: `Task <N>: fix round <R>/3 (<X> addressed, <Y> open — <finding one-liners>; commits <a7>..<b7>)`
 
-Never fix findings yourself in the controller session: a controller fix skips the test-first loop and your own independent check of it.
+A finding on a task you dispatched goes back to its implementer rather than being fixed by you: the implementer holds the context, and your check stays independent of the fix. A finding on a task you did yourself, you fix through `leo-tdd`; the gauntlet is then its independent check.
 
 **The breaker.** When round 3 still leaves findings open, stop dispatching fixes and rethink: the approach is likely wrong, not the last edit. Once per task, rule on a different approach or split the task into smaller pieces, ledger the ruling, and dispatch a fresh implementer with the new brief; it gets its own three rounds. If that also stalls, adjudicate each open finding yourself:
 
