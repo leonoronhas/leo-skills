@@ -36,18 +36,26 @@ if [ "$1" = --field ]; then
     { [ -n "$default" ] && git merge-base --is-ancestor HEAD "$default"; } || { echo run; exit 0; }
   fi
   text=$(git show "$mb:.agents/leo.md" 2>/dev/null) || { echo run; exit 0; }
-  # The value may sit on the field line or in an indented list below it.
+  # The value may sit on the field line or in an indented list below it. HTML
+  # comments are dropped, so `<!-- none -->` reads as blank, and an inline
+  # comma list gives one entry per item.
   entries=$(printf '%s\n' "$text" | awk -v key="$name" '
-    found && /^[ \t]+- / {
-      v = $0; sub(/^[ \t]+- /, "", v); gsub(/^[ \t`]+|[ \t`]+$/, "", v)
-      if (v != "") print v
+    function emit(v,   n, i, part) {
+      gsub(/<!--[^>]*-->/, "", v)
+      n = split(v, part, ",")
+      for (i = 1; i <= n; i++) {
+        gsub(/^[ \t`]+|[ \t`]+$/, "", part[i])
+        if (part[i] != "") print part[i]
+      }
+    }
+    found && /^[ \t]+-([ \t]|$)/ {
+      v = $0; sub(/^[ \t]+-/, "", v); emit(v)
       next
     }
     found { exit }
     index($0, "- " key ":") == 1 {
       found = 1
-      v = substr($0, length("- " key ":") + 1); gsub(/^[ \t`]+|[ \t`]+$/, "", v)
-      if (v != "") print v
+      emit(substr($0, length("- " key ":") + 1))
     }')
   if [ -z "$entries" ]; then
     echo run
