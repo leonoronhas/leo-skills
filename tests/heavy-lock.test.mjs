@@ -80,6 +80,15 @@ test('heavy-lock gives up with exit 3 and a fixed line when a live holder outlas
     assert.equal(readFileSync(join(lockDir(env), 'pid'), 'utf8').trim(), String(process.pid), "a waiter never removes the holder's lock")
 })
 
+test('heavy-lock keeps waiting on a live holder it may not signal', () => {
+    // pid 1 is alive; a non-root kill -0 on it fails with "not permitted", not "no such process".
+    const env = lockEnv({ LEO_LOCK_TIMEOUT: '2' })
+    hold(env, 1)
+    const r = sh(tmpdir(), 'bash', [LOCK, 'bash', '-c', 'echo ran-$((1 + 1))'], env)
+    assert.equal(r.code, 3, r.out)
+    assert.doesNotMatch(r.out, /ran-2/)
+})
+
 test('heavy-lock runs directly when LEO_HEAVY_LOCK_HELD=1, even with a live foreign lock', () => {
     const env = lockEnv({ LEO_HEAVY_LOCK_HELD: '1', LEO_LOCK_TIMEOUT: '2' })
     hold(env, process.pid)
