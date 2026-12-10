@@ -110,7 +110,7 @@ The report is written to `.agents/gauntlet/<tree-hash>.md`. Its first lines are 
 
 `leo-pr-review` runs in GitHub Actions on Codex. It checks each PR against the base-commit rules, the standards router, and the linked issue, then posts inline comments on the diff and one status comment. It is advice, never a gate: every step is `continue-on-error`.
 
-Runs on non-draft PRs from the same repo. Skips empty and docs-only diffs, and diffs over 60 files or 3000 lines. Two reviews per PR; the first runs at full depth.
+Runs on non-draft PRs from the same repo. Skips empty and docs-only diffs; a diff over 60 files or 3000 lines is reviewed at full depth, not skipped. Two reviews per PR: the first runs at full depth, and the second reads only the fixes since the first and repeats none of its findings. A finding keeps its thread across reviews by path, line and defect class, not wording. A bug already on the base branch is posted with a pre-existing tag.
 
 **Setup**
 

@@ -19,6 +19,7 @@ import {
     renderContext,
     resolveTracker,
     reviewDecision,
+    reviewScope,
     riskProfile
 } from './prepare-context.mjs'
 
@@ -112,15 +113,20 @@ test('spends low effort normally and escalates risky changes', () => {
     assert.equal(manyFiles.profile, 'high')
     assert.equal(manyFiles.effort, 'medium')
 
-    const tooLarge = riskProfile(['src/a.ts'], { added: 3001, deleted: 0 })
-    assert.equal(tooLarge.shouldReview, false)
-    assert.match(tooLarge.skipReason, /automatic review budget/)
+})
 
-    const tooManyFiles = riskProfile(
+test('reviews a diff over 3000 lines or 60 files instead of skipping it, at full depth', () => {
+    const large = riskProfile(['src/a.ts'], { added: 3001, deleted: 0 })
+    assert.equal(large.shouldReview, true)
+    assert.equal(large.profile, 'high')
+    assert.equal(large.effort, 'high')
+
+    const manyFiles = riskProfile(
         Array.from({ length: 61 }, (_, index) => `src/large-${index}.ts`),
         { added: 61, deleted: 0 }
     )
-    assert.equal(tooManyFiles.shouldReview, false)
+    assert.equal(manyFiles.shouldReview, true)
+    assert.equal(manyFiles.effort, 'high')
 })
 
 test('parses text and binary numstat', () => {
@@ -570,7 +576,95 @@ test('recommends the skills the diff earns', () => {
 })
 
 test('the security review is in every skill list', () => {
-    for (const profile of ['low', 'standard', 'high', 'critical', 'manual']) {
+    for (const profile of ['low', 'standard', 'high', 'critical']) {
         assert.ok(recommendedSkills(profile).includes('leo-security-review'), profile)
+    }
+})
+
+test('a second review covers only the fix diff since the reviewed head', () => {
+    const scope = (o) => reviewScope({ baseSha: 'base', headSha: 'head', ...o })
+    assert.deepEqual(scope({ reviewsUsed: 0, reviewedHead: 'prev', reviewedHeadIsAncestor: true }), { rangeBase: 'base', scoped: false })
+    assert.deepEqual(scope({ reviewsUsed: 1, reviewedHead: 'prev', reviewedHeadIsAncestor: true }), { rangeBase: 'prev', scoped: true })
+    // A force-push that dropped the reviewed head, or no record of it, reviews the whole diff again.
+    assert.deepEqual(scope({ reviewsUsed: 1, reviewedHead: 'prev', reviewedHeadIsAncestor: false }), { rangeBase: 'base', scoped: false })
+    assert.deepEqual(scope({ reviewsUsed: 1, reviewedHead: '', reviewedHeadIsAncestor: false }), { rangeBase: 'base', scoped: false })
+    assert.deepEqual(scope({ reviewsUsed: 1, reviewedHead: 'head', reviewedHeadIsAncestor: true }), { rangeBase: 'base', scoped: false })
+})
+
+test('the second-review context names the fix range and lists earlier findings as data', () => {
+    const context = renderContext({
+        baseSha: 'base123',
+        rangeBase: 'prev789',
+        headSha: 'head456',
+        paths: ['src/index.ts'],
+        numstat: { added: 3, deleted: 1 },
+        profile: 'standard',
+        issueId: null,
+        tracker: 'github',
+        spec: { status: 'unavailable', note: 'missing', issue: null },
+        prBody: '',
+        earlierFindings: [{ path: 'src/index.ts', line: 4, severity: 'bug', class: 'off-by-one', problem: 'Loop skips the last item' }]
+    })
+    assert.match(context, /prev789\.\.\.head456/)
+    assert.doesNotMatch(context, /base123\.\.\.head456/)
+    assert.match(context, /<untrusted-earlier-findings>/)
+    assert.match(context, /Loop skips the last item/)
+    assert.match(context, /never repeat/i)
+})
+
+test('a first-review context has no earlier-findings section', () => {
+    const context = renderContext({
+        baseSha: 'base123',
+        headSha: 'head456',
+        paths: ['src/index.ts'],
+        numstat: { added: 3, deleted: 1 },
+        profile: 'standard',
+        issueId: null,
+        tracker: 'github',
+        spec: { status: 'unavailable', note: 'missing', issue: null },
+        prBody: ''
+    })
+    assert.match(context, /base123\.\.\.head456/)
+    assert.doesNotMatch(context, /earlier-findings/)
+})
+
+test('the entry point scopes a second review to the commits after the reviewed head', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'leo-pr-review-'))
+    try {
+        const git = (...args) => execFile('git', args, { cwd: directory })
+        await git('init', '-b', 'main')
+        await git('config', 'user.email', 'review@example.com')
+        await git('config', 'user.name', 'Review Test')
+        const commit = async (file, text, message) => {
+            await writeFile(join(directory, file), text)
+            await git('add', file)
+            await git('commit', '-m', message)
+            return (await git('rev-parse', 'HEAD')).stdout.trim()
+        }
+        const baseSha = await commit('a.js', '1\n', 'base')
+        const reviewed = await commit('a.js', '2\n', 'feature')
+        const headSha = await commit('b.js', 'fix\n', 'fix the finding')
+        const earlier = join(directory, 'earlier.json')
+        await writeFile(earlier, JSON.stringify([{ path: 'a.js', line: 1, severity: 'bug', class: 'wrong-value', problem: 'Value is two' }]))
+        const outputPath = join(directory, 'out.txt')
+        await writeFile(outputPath, '')
+        await execFile(process.execPath, [fileURLToPath(new URL('./prepare-context.mjs', import.meta.url))], {
+            cwd: directory,
+            env: {
+                ...process.env, BASE_SHA: baseSha, HEAD_SHA: headSha, HEAD_REF: 'x', GITHUB_EVENT_PATH: '',
+                GITHUB_OUTPUT: outputPath, LINEAR_API_KEY: '', GITHUB_TOKEN: '', ISSUE_ID_PATTERN: '',
+                REVIEWS_USED: '1', REVIEWED_HEAD_SHA: reviewed, EARLIER_FINDINGS_FILE: earlier
+            }
+        })
+        const context = await readFile(join(directory, '.codex-review/context.md'), 'utf8')
+        assert.match(context, new RegExp(`${reviewed}\\.\\.\\.${headSha}`))
+        assert.match(context, /Changed files: 1/)
+        assert.match(context, /<untrusted-changed-paths>\n"b\.js"\n/, 'only the fix diff is listed')
+        assert.match(context, /Value is two/)
+        const outputs = await readFile(outputPath, 'utf8')
+        assert.match(outputs, new RegExp(`^review_base=${reviewed}$`, 'm'))
+        assert.match(outputs, /^review_scoped=true$/m)
+    } finally {
+        await rm(directory, { recursive: true, force: true })
     }
 })

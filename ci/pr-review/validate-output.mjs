@@ -41,7 +41,11 @@ export function validateShape(value) {
             optionalLine(finding.end_line) &&
             boundedString(finding.problem, 1, 180) &&
             boundedString(finding.fix, 1, 180) &&
-            optionalBoundedString(finding.suggestion, 1, 1200)
+            optionalBoundedString(finding.suggestion, 1, 1200) &&
+            optionalBoundedString(finding.class, 1, 40) &&
+            (finding.pre_existing === undefined ||
+                finding.pre_existing === null ||
+                typeof finding.pre_existing === 'boolean')
     )
 }
 
@@ -75,6 +79,8 @@ export function normalizeFinding(finding, changedLines) {
         problem: finding.problem,
         fix: finding.fix
     }
+    if (typeof finding.class === 'string') normalized.class = finding.class
+    if (typeof finding.pre_existing === 'boolean') normalized.pre_existing = finding.pre_existing
     const requestedEnd = Number.isInteger(finding.end_line) ? finding.end_line : null
     const wantsRange = requestedEnd !== null && requestedEnd > finding.line
     const rangeFits =
@@ -113,6 +119,9 @@ export async function validateLocations(result, baseSha, headSha, gitImpl = git)
     const lineCache = new Map()
     const findings = []
 
+    // A pre-existing bug is real but not this diff's, so it may sit outside the changed lines. It is
+    // kept only on a path the diff changed, and marked off the diff: GitHub cannot anchor an inline
+    // comment there, so the publisher lists it in the status comment instead.
     for (const finding of result.findings) {
         if (!changedPaths.has(finding.path)) continue
         if (!lineCache.has(finding.path)) {
@@ -130,6 +139,10 @@ export async function validateLocations(result, baseSha, headSha, gitImpl = git)
         }
         const changedLines = lineCache.get(finding.path)
         if (changedLines.has(finding.line)) findings.push(normalizeFinding(finding, changedLines))
+        else if (finding.pre_existing === true) {
+            const { end_line: _end, suggestion: _suggestion, ...rest } = normalizeFinding(finding, new Set())
+            findings.push({ ...rest, in_diff: false })
+        }
     }
 
     return { findings, spec_status: result.spec_status, spec_note: result.spec_note }
