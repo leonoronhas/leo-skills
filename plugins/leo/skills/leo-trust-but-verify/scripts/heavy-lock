@@ -32,7 +32,7 @@ lock=$dir/heavy.lock
 timeout=${LEO_LOCK_TIMEOUT:-1800}
 
 if ! mkdir -p "$dir" 2>/dev/null || [ ! -w "$dir" ]; then
-  echo "heavy-lock: cannot write the lock dir $dir" >&2
+  echo "heavy-lock: cannot write the lock dir $dir; set LEO_LOCK_DIR to a writable directory" >&2
   exit 2
 fi
 
@@ -45,7 +45,8 @@ while ! mkdir "$lock" 2>/dev/null; do
   if [ -z "$holder" ]; then
     # The holder writes its pid right after mkdir; give it 5 seconds.
     [ "$missing" -ge 5 ] && stale=1
-  elif ! kill -0 "$holder" 2>/dev/null; then
+  elif ! kill -0 "$holder" 2>/dev/null && ! ps -p "$holder" > /dev/null 2>&1; then
+    # kill -0 also fails on a live process we may not signal; ps says if it exists.
     stale=1
   fi
   if [ "$stale" -eq 1 ]; then
@@ -79,11 +80,11 @@ done
 echo "$$" > "$lock/pid"
 child=''
 # Both functions run from the traps below, which shellcheck cannot see.
-# shellcheck disable=SC2329
+# shellcheck disable=SC2317,SC2329
 release() {
   [ "$(cat "$lock/pid" 2>/dev/null || true)" = "$$" ] && rm -rf "$lock"
 }
-# shellcheck disable=SC2329
+# shellcheck disable=SC2317,SC2329
 on_signal() {
   [ -n "$child" ] && kill "$child" 2>/dev/null
   exit "$1"

@@ -86,7 +86,7 @@ Stages run in this order, so reviews see final code.
 
 A stage that cannot run is reported `not run: <reason>` and fails the result. Only stage 3, and stage 1b when nothing is configured, may be skipped.
 
-**One heavy check at a time.** `verify`, `base-head` and `commit-proof` run typecheck, test and build behind a machine-wide lock (`heavy-lock`, a directory in `~/.cache/leo`), so several sessions queue instead of exhausting memory together.
+**One heavy check at a time.** `verify`, `base-head` and `commit-proof` run typecheck, test and build behind a machine-wide lock (`heavy-lock`, a directory in `~/.cache/leo`; set `LEO_LOCK_DIR` where that is not writable), so several sessions queue instead of exhausting memory together.
 
 **Auto-fix limits**
 
