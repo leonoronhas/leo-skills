@@ -218,6 +218,12 @@ async function run(opts) {
     const cap = opts['max-usd'] === undefined ? Infinity : Number(opts['max-usd'])
     const jobs = Number(opts.jobs ?? 1)
     const hash = skillsHash(opts.skills)
+    if (opts['dry-run']) {
+        // Print the exact reviewer command and env, spend nothing: the read-only test reads this.
+        const [cmd, argv] = reviewerArgv(opts)
+        console.log(JSON.stringify({ cmd, argv, env: opts.reviewer ? {} : minimalEnv({ RECALL_CASE: '<case>' }) }))
+        return
+    }
     mkdirSync(join(opts.out, opts.arm), { recursive: true })
     const queue = []
     for (const c of cases) for (let k = 1; k <= ks; k++) if (!existsSync(join(opts.out, opts.arm, `${c.id}.k${k}.json`))) queue.push([c, k])
