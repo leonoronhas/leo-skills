@@ -220,7 +220,7 @@ test('the real reviewer is read-only: no write tools, no command that can start 
         return out
     }
     const allowed = list('--allowedTools')
-    for (const tool of ['Edit', 'Write', 'NotebookEdit', 'Skill']) {
+    for (const tool of ['Edit', 'Write', 'NotebookEdit', 'Skill', 'ScheduleWakeup', 'CronCreate', 'Monitor']) {
         assert.ok(list('--disallowedTools').includes(tool), `${tool} is denied`)
         assert.ok(!allowed.includes(tool), `${tool} is not allowed`)
     }
