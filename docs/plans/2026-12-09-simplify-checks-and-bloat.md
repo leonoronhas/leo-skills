@@ -51,17 +51,17 @@ Behavior: `heavy-lock CMD [ARGS...]` runs the command while holding a machine-wi
 - Re-entrant: when `LEO_HEAVY_LOCK_HELD=1` is set, run the command directly (verify calling a lock-holding gate must not deadlock). The script exports it for the child.
 - Release on EXIT, INT, TERM via trap.
 
-- [ ] **Step 1: Write failing tests** in `tests/heavy-lock.test.mjs` using `LEO_LOCK_DIR` set to a temp dir (copy the `sh`/`run` helpers from `tests/scripts.test.mjs`; do not invent new ones):
+- [x] **Step 1: Write failing tests** in `tests/heavy-lock.test.mjs` using `LEO_LOCK_DIR` set to a temp dir (copy the `sh`/`run` helpers from `tests/scripts.test.mjs`; do not invent new ones):
   1. runs the command and returns its exit code (`false` returns 1).
   2. two concurrent runs of `sleep 1; echo <name> >> log` never overlap: start two with `spawn`, assert the log shows `start a, end a, start b, end b` order (each command writes start/end lines).
   3. a lock dir whose `pid` is a dead pid (spawn and wait a short-lived process, use its pid) is taken over and the command runs.
   4. `LEO_LOCK_TIMEOUT=2` with a live holder (this test process's pid in `pid`) exits 3.
   5. with `LEO_HEAVY_LOCK_HELD=1` and a live foreign lock present, the command still runs.
   6. the lock dir is gone after the command exits, including after a command that fails.
-- [ ] **Step 2:** `node --test tests/heavy-lock.test.mjs`. Expected: FAIL, script missing.
-- [ ] **Step 3:** Write the script (`#!/usr/bin/env bash`, `set -uo pipefail`, executable bit set with `chmod +x`).
-- [ ] **Step 4:** Rerun the test file. Expected: PASS. Then `shellcheck plugins/leo/skills/leo-trust-but-verify/scripts/heavy-lock`.
-- [ ] **Step 5:** Commit `feat(verify): heavy-lock, a machine-wide one-at-a-time lock`.
+- [x] **Step 2:** `node --test tests/heavy-lock.test.mjs`. Expected: FAIL, script missing.
+- [x] **Step 3:** Write the script (`#!/usr/bin/env bash`, `set -uo pipefail`, executable bit set with `chmod +x`).
+- [x] **Step 4:** Rerun the test file. Expected: PASS. Then `shellcheck plugins/leo/skills/leo-trust-but-verify/scripts/heavy-lock`.
+- [x] **Step 5:** Commit `feat(verify): heavy-lock, a machine-wide one-at-a-time lock`.
 
 Placement note: it lives in `leo-trust-but-verify/scripts` because `verify` is its main user; `leo-mode` scripts call it by the sibling path `$here/../../leo-trust-but-verify/scripts/heavy-lock`. `tests/install.test.mjs` already covers installs; add one assertion there that the sibling path exists after install if install copies skills individually.
 
