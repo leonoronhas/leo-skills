@@ -24,6 +24,7 @@ Read, do not run, unless a step says otherwise. Independent reads may go to suba
 | A monorepo task runner (Turbo, Nx, Bazel, Lerna) | `typecheck-changed`: its form of `typecheck` limited to packages changed against `base-branch` plus their dependents (Turbo `--affected`, `nx affected`). When `typecheck` runs packages in parallel with no cap, note it: several agent sessions type-checking at once can exhaust machine memory, and a concurrency cap (Turbo `--concurrency`) fixes it. Across sessions, `verify`, `base-head` and `commit-proof` already run heavy checks one at a time machine-wide |
 | Dev dependencies and scripts for unused-code, cycle, or copy detection | `unused-code`, `cycles`, `copies` |
 | `git symbolic-ref refs/remotes/origin/HEAD` | `base-branch` |
+| Directories for auth, sessions, permissions, webhooks and secrets; for queries, the data layer, the client bundle and the mobile runtime | `security-paths` and `performance-paths`, as glob lists for `leo-gauntlet`'s path-triggered lanes. Suggest them from the repo's own layout; leave `security-paths` blank to run the security lane on every diff |
 | AGENTS.md, CLAUDE.md | `rules-files`, any standards router, `formatting-owner` (a commit hook or a command), issue-ID pattern, risk areas already named |
 | `docs/adr/`, `CONTEXT.md` | `adr-dir`, `domain-terms` |
 | Lockfiles, framework configs, dependency lists | `data-layer`, `auth`, `vendors`, `frontend-runtime`, `mobile-runtime`, budget and index-check scripts |
@@ -207,6 +208,13 @@ Project facts for leo-* skills. Written by `leo-setup`; edit freely. Leave a fie
 - login: ask the user to log in
 - verify-skill:
 - customer-facing:
+  -
+
+## Review lanes
+<!-- leo-gauntlet runs Security and Performance only when a diff touches these globs, read from the base branch. A blank security-paths runs Security on every diff. -->
+- security-paths:
+  -
+- performance-paths:
   -
 
 ## Agents

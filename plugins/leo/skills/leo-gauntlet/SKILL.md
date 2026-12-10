@@ -34,7 +34,7 @@ Run in this order. Do not reorder; reviews must see final code.
 |---|---|---|
 | 1 | `leo-simplify` | First. Its edits go in the edit list. |
 | 1b | Mechanical checks | Right after simplify, before the review lanes. See below. |
-| 2 | Review lanes | See below. One subagent per lane, in parallel, on the same diff (`git diff $(git merge-base <base-branch> HEAD)` plus untracked files). |
+| 2 | Review | See below. One Code lane always; Security and Performance when the diff touches their paths. At most 3 reviewers, in parallel, on the same diff. You run the Tests check yourself. |
 | 3 | `leo-live-check` | Conditional; see below. |
 | 4 | `leo-trust-but-verify` | Last, once, after the auto-fix loop. It runs `scripts/verify --full`, the only full run of the checks for this pull request, and returns the verdict. Never reuse an earlier verdict. |
 
@@ -48,7 +48,9 @@ When the adapter names none of these, report the stage as `skipped: no mechanica
 
 When `ci-runs-checks` is `no` or blank, there is no CI gate: the gauntlet's own run is the gate. Stage 4 then runs `scripts/verify --full --gate` (the adapter's `gate` command, under the heavy lock) instead of `verify --full`, not in addition. The report says which of the two ran and includes its output.
 
-### Stage 2: review lanes
+### Stage 2: review
+
+The diff is the branch's whole change: `git diff --merge-base <base-branch>` (committed and uncommitted work) plus untracked files (`git ls-files --others --exclude-standard`, read in full).
 
 Tiers, used here and by `leo-mode`:
 
@@ -58,12 +60,15 @@ Tiers, used here and by `leo-mode`:
 
 | Lane | Runs when | Reviewer | Verifier must show | Skill |
 |---|---|---|---|---|
-| Bugs | Always | `strong` | A concrete execution path or input that fails | `leo-code-review` finding format, correctness lens: logic, edge cases, error handling, races |
-| Standards | Always | `mid` | The rule ID and its text, matched at `file:line` | `leo-code-review`, Standards axis |
-| Spec | An issue, spec, or plan exists | `mid` | Each acceptance item mapped to diff lines, or flagged missing. The orchestrator verifies this lane. | `leo-code-review`, Spec axis |
-| Security | The diff touches a `Risk areas` entry, auth, webhooks, secrets, dependencies, or agent-instruction files | `strong` | A reachable entry point and who can call it | `leo-security-review` |
-| Performance | The diff touches the data layer, queries, the frontend bundle, or the mobile runtime | `mid` | A measurement: query count, `index-check-command`, `bundle-budget-command`, or timing | `leo-performance-review` |
-| Tests | The diff adds or changes tests, or changes tested code | `mid` | The test fails on the base and passes on the head: `leo-mode` skill's `scripts/base-head --expect-fix --with <test file> <base-branch> -- <test command>`, with the test command narrowed to the changed test files, never the whole suite | `leo-tdd` |
+| Code | Always | `strong` | Bugs: a concrete execution path or input that fails. Standards: the rule ID and its text, matched at `file:line`. Spec: each acceptance item mapped to diff lines, or flagged missing; you verify the spec lens yourself. | `leo-code-review`, all three lenses (bugs, standards, spec) in one pass |
+| Security | The diff touches a `security-paths` glob, a `Risk areas` entry, anything under `.agents/`, or an agent-instruction file (`AGENTS.md`, `CLAUDE.md`, a skill or rules file). A blank `security-paths` means every diff. | `strong` | A reachable entry point and who can call it | `leo-security-review` |
+| Performance | The diff touches a `performance-paths` glob. With the field blank: the diff touches the data layer, queries, the frontend bundle, or the mobile runtime. | `mid` | A measurement: query count, `index-check-command`, `bundle-budget-command`, or timing | `leo-performance-review` |
+
+Read both path fields from the base branch, so a diff cannot narrow the lanes that judge it: from this skill's directory, `scripts/live-fingerprint --field security-paths <base-branch>` and the same with `performance-paths`. Each prints the globs one per line, or `run` when the field is blank or the base has no adapter. A lane with globs runs when `git diff --name-only --merge-base <base-branch> -- <globs>` or `git ls-files --others --exclude-standard -- <globs>` prints anything. When `verify` printed `security lane: on` (the branch changed an adapter command), Security runs too.
+
+At most 3 reviewer subagents run in this stage, and no lane runs builds, tests or installs: one reviewer with every lens costs one context instead of three, and the checks belong to stage 4. A verifier, when a finding earns one, is the only addition.
+
+**Tests, by you.** When the diff adds or changes tests, or changes tested code, prove each new or changed test fails on the base and passes on the head: `leo-mode` skill's `scripts/base-head --expect-fix --with <test file> <base-branch> -- <test command>`, with the test command narrowed to the changed test files, never the whole suite. A new test that also passes on the base does not prove the change: report it, unless it pins behavior the change leaves alone. This is not a lane: it is a script you run and read.
 
 - A lane's verifier spawns only when its reviewer reports a finding at `high` or above, where a second model earns its cost. You confirm or dismiss each `medium` finding yourself by reading the code it names, and give the reason in the report.
 - The verifier rules on each finding: `confirmed`, `refuted`, or `can't tell`, with evidence. Refuted findings are dismissed with the verifier's reason. The orchestrator decides `can't tell`.
@@ -76,7 +81,7 @@ Tiers, used here and by `leo-mode`:
 
 - Each lane returns findings with severity `blocker`, `high`, `medium` or `low`; map any other scale onto these.
 - A lane's verifier comes from a different vendor than its reviewer: `other-vendor`, or `strong` when the reviewer is `other-vendor`.
-- A lane skill run as a lane reviews only its own lens, in one pass, and spawns no subagents of its own.
+- The Code lane runs `leo-code-review`'s three lenses in one pass. No lane spawns subagents of its own.
 - Each verdict says how far its evidence got:
   1. Said so.
   2. Pointed at the `file:line`.
@@ -86,7 +91,7 @@ Tiers, used here and by `leo-mode`:
 
   `confirmed` and `refuted` need step 3 or higher. Refuting a security or correctness finding needs step 4.
 - `low` findings get no verifier and no check of yours. They are reported and not auto-fixed.
-- A lane that does not run is listed with its reason (for example "no data-layer paths changed"). Bugs and Standards always run.
+- A lane that does not run is listed with its reason (for example "no performance-paths changed"). Code always runs.
 
 ### Live-check skip conditions
 
@@ -110,7 +115,8 @@ After stages 1-3 (including 1b):
 1. Fix only findings the lane verifier marked `confirmed`, `medium` findings you confirmed in Stage 2, and `can't tell` findings you confirm yourself by reading the code and reproducing or tracing them.
 2. Judgment calls (design choice, security tradeoff, behavior change, ambiguous requirement) are reported, never auto-fixed.
 3. Behavior fixes go through `leo-tdd`: failing test first. Simplify and style fixes do not need a new test.
-4. Rerun the review stages the fixes touched. For tests, run only the `test` command scoped to the touched package, plus `typecheck-changed` when it is set. Stage 4 does not run between rounds.
+4. Re-review only the fix diff: the lane that raised a finding reviews the round's edits, with the earlier findings as a list it does not repeat. A finding already reported is never reported again. For tests, run only the `test` command scoped to the touched package, plus `typecheck-changed` when it is set. Stage 4 does not run between rounds.
+   A round's re-review spawns a fresh reviewer. Resuming the earlier reviewer with the fix diff is allowed only for the same scope, the same state and no new directives, and only once Phase 4's token and cache numbers (plan Task 27) show it saves; a resumed agent can drop directives.
 5. At most 2 rounds. Findings still open after round 2 go in the report.
 
 Then run stage 4 once, on the final tree. If it fails, fix the failures (that counts as a round) and run stage 4 again; a stage 4 that still fails makes the result `fail`.
@@ -131,7 +137,7 @@ result: pass|fail
 
 `verdict` is from the final `leo-trust-but-verify` run. Then:
 
-1. Findings table, merged across stages, deduplicated, ranked by severity: `severity | stage | file:line | finding | status` (`fixed`, `open`, `judgment call`).
+1. Findings table, merged across stages, deduplicated, ranked by severity: `severity | stage | file:line | finding | status` (`fixed`, `open`, `judgment call`, `pre-existing`). `pre-existing` is a finding that is already on the base branch; it never fails the result, and a check red on the base is still NOT YET. A report for a new tree carries forward the earlier report's findings whose code is unchanged, with their status, instead of finding them again.
 2. Per-stage status: `ran`, `skipped: <reason>` (cite the earlier run for a fingerprint skip), or `not run: <reason>`, plus the count fixed.
 3. Edit list: every file changed by the gauntlet and why.
 

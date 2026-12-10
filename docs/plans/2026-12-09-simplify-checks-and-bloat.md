@@ -148,10 +148,10 @@ Parallel with: Tasks 8, 11.
 [code-review, verification, pstack] Merging lanes risks losing bugs; measure recall first, not after.
 **Files:** Create `scripts/recall-eval.mjs`, `tests/recall-eval.test.mjs`. The case set lives outside this repo (private source); the script takes `--cases DIR`.
 Parallel with: Tasks 8, 9. Task 13 depends on it.
-- [ ] Case set: about 10 known-bug commits and 5 clean controls, one-line answer key each. Freeze pass rule and threshold before the first run [pstack]: unmodified control arm (current reviewer), one negative-control task for over-flagging, deterministic checks first and a judge only when they do not decide, k>=2 only when variance could flip a verdict, a gap inside noise is inconclusive.
-- [ ] Report recall at raw, after-verifier and final, plus false flags on controls. Test first: the script scores a fixture run correctly and refuses to run without a frozen `threshold` file.
-- [ ] Cost is about the trigger eval ($10-15 a run); not in CI. Run once now (baseline) and once after Task 13.
-- [ ] Commit `feat(eval): reviewer recall eval with frozen thresholds`.
+- [x] Case set: about 10 known-bug commits and 5 clean controls, one-line answer key each. Freeze pass rule and threshold before the first run [pstack]: unmodified control arm (current reviewer), one negative-control task for over-flagging, deterministic checks first and a judge only when they do not decide, k>=2 only when variance could flip a verdict, a gap inside noise is inconclusive.
+- [x] Report recall at raw, after-verifier and final, plus false flags on controls. Test first: the script scores a fixture run correctly and refuses to run without a frozen `threshold` file.
+- [x] Cost is about the trigger eval ($10-15 a run); not in CI. Run once now (baseline) and once after Task 13.
+- [x] Commit `feat(eval): reviewer recall eval with frozen thresholds`.
 
 ### Task 11: task-brief and plan scripts run safely
 [superpowers] Brief extraction pulled the wrong tasks, and agents wrote workspaces into the plugin cache.
@@ -179,14 +179,14 @@ Parallel with: Tasks 13, 14 (disjoint skills). Depends on Task 11 (same file). P
 ### Task 13: gauntlet: one combined reviewer, path-triggered lanes
 **Files:** Modify `plugins/leo/skills/leo-gauntlet/SKILL.md` (:37 stage 2, :53-66 lanes), `plugins/leo/skills/leo-setup/SKILL.md` (template near `customer-facing`, plus one inspection-table line so setup suggests paths from the repo's auth, webhook and query directories), `plugins/leo/skills/leo-code-review/SKILL.md` (bug brief, diff scope). Task 9 already added `--field`; use it here, do not rebuild glob matching. Modify `gate-check` and its test only if the report format names lanes.
 Parallel with: Tasks 12, 14. Depends on Tasks 8, 9, 10.
-- [ ] Decision 2: one reviewer covers bugs, standards and spec (`leo-code-review`). Security and Performance run only when the diff touches paths the adapter names, as read by Task 9. Add two optional adapter fields, `security-paths` and `performance-paths` (glob lists like `customer-facing`). The gauntlet hard-codes no path. The orchestrator runs the Tests check via `base-head`; it is no longer a subagent lane. The verifier runs only for `high` or `blocker` findings.
-- [ ] Security lane runs on every PR by default [code-review, multi-agent]: a blank `security-paths` means run, and agent-instruction files and `.agents/` always trigger it.
-- [ ] `leo-code-review` gets a bug-hunting brief [code-review]: correctness, edge cases, races, root cause on bug fixes, fix every instance of a class; drop its cleanup-smell bullet (:84, `leo-simplify` owns it). The merged lane has no bug lens today.
-- [ ] Its diff includes uncommitted and untracked files: `git diff --merge-base <base>` plus untracked [pocock].
-- [ ] Re-review only the fix diff and never repeat a finding; a report for a new tree carries earlier findings forward when the code is unchanged [code-review, verification]. Fix rounds may resume the lane reviewer with the fix diff only for same scope, same state and no new directives, and only after Task 27 shows token and cache savings [caching]. Conflict: pstack keeps fresh agents by default because chained resumes drop directives, Pocock prefers fresh context, Superpowers resumes the implementer in fix rounds 1-3. Decision: adopt the narrow rule above, gated on data.
-- [ ] Failing test first for the field handling (Task 9's tests cover it); setup's template and the gauntlet name the same two fields (`git grep -n "security-paths"` shows both). Max 3 subagents in stage 2. Lanes never run builds or tests.
+- [x] Decision 2: one reviewer covers bugs, standards and spec (`leo-code-review`). Security and Performance run only when the diff touches paths the adapter names, as read by Task 9. Add two optional adapter fields, `security-paths` and `performance-paths` (glob lists like `customer-facing`). The gauntlet hard-codes no path. The orchestrator runs the Tests check via `base-head`; it is no longer a subagent lane. The verifier runs only for `high` or `blocker` findings.
+- [x] Security lane runs on every PR by default [code-review, multi-agent]: a blank `security-paths` means run, and agent-instruction files and `.agents/` always trigger it.
+- [x] `leo-code-review` gets a bug-hunting brief [code-review]: correctness, edge cases, races, root cause on bug fixes, fix every instance of a class; drop its cleanup-smell bullet (:84, `leo-simplify` owns it). The merged lane has no bug lens today.
+- [x] Its diff includes uncommitted and untracked files: `git diff --merge-base <base>` plus untracked [pocock].
+- [x] Re-review only the fix diff and never repeat a finding; a report for a new tree carries earlier findings forward when the code is unchanged [code-review, verification]. Fix rounds may resume the lane reviewer with the fix diff only for same scope, same state and no new directives, and only after Task 27 shows token and cache savings [caching]. Conflict: pstack keeps fresh agents by default because chained resumes drop directives, Pocock prefers fresh context, Superpowers resumes the implementer in fix rounds 1-3. Decision: adopt the narrow rule above, gated on data.
+- [x] Failing test first for the field handling (Task 9's tests cover it); setup's template and the gauntlet name the same two fields (`git grep -n "security-paths"` shows both). Max 3 subagents in stage 2. Lanes never run builds or tests.
 - [ ] Rerun the Task 10 eval; recall must not fall below the frozen threshold, else revert this task alone.
-- [ ] Commit `feat(gauntlet): one combined reviewer; security and performance on matching paths only`.
+- [x] Commit `feat(gauntlet): one combined reviewer; security and performance on matching paths only`.
 
 ### Task 13b: delegate when it pays; the gauntlet scales to the change; speed lines
 [unhobbling, caching, verification] Added by Leo on 2026-12-09. Delegating by rule pays to rebuild context for small work, and a small diff gets the full lane fan-out.

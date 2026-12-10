@@ -26,7 +26,7 @@ You frame the task, write briefs, decide forks, integrate results, and verify. Y
 
 ## Non-negotiables
 
-Every brief carries these, and the Standards lane checks the diff against them.
+Every brief carries these, and the gauntlet's Code lane checks the diff against them with its standards lens.
 
 1. **Build the lever.** An edit repeated at 3 or more sites, a migration, a sweep, or a claim proved by hand gets a rerunnable script first: a codemod, generator, or check. The script is the artifact the reviewer reruns. It lands in the diff when it stays useful, otherwise in the task's `reports/`.
 2. **Commit order proves the work.** One commit per verifiable unit. For a bug, the failing test lands in the commit directly before its fix. Every other commit leaves the `test` command green.
