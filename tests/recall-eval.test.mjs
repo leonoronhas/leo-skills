@@ -17,12 +17,13 @@ function node(args, env = {}) {
 }
 
 // A source repo with two commits per case, and a cases dir whose manifest points at it.
-function fixture({ freeze = true } = {}) {
+function fixture({ freeze = true, slice = false } = {}) {
     const src = mkdtempSync(join(tmpdir(), 'recall-src-'))
     git(src, 'init', '-q', '-b', 'main')
     write(src, 'src/pay.js', 'export const pay = (a) => a\n')
     const base = commit(src, 'base')
     write(src, 'src/pay.js', 'export const pay = (a) => a\nexport const refund = (a) => pay(a)\n')
+    write(src, 'src/other.js', 'export const other = 1\n')
     const head = commit(src, 'add refund')
     const cases = mkdtempSync(join(tmpdir(), 'recall-cases-'))
     const manifest = {
@@ -32,6 +33,7 @@ function fixture({ freeze = true } = {}) {
             { id: 'c1', kind: 'clean', source: { repo: src, base, head } },
         ],
     }
+    if (slice) manifest.cases.push({ id: 's1', kind: 'bug', source: { repo: src, base, head }, only: ['src/pay.js'], key: { file: 'src/pay.js', lines: [2, 2], summary: 'x', keywords: ['refund'] } })
     writeFileSync(join(cases, 'adapter.md'), '# leo adapter\n')
     const text = JSON.stringify(manifest, null, 2)
     writeFileSync(join(cases, 'manifest.json'), text)
@@ -81,15 +83,17 @@ test('refuses when the manifest changed after the freeze', () => {
 })
 
 test('prepare builds a two-commit repo per case with no later history', () => {
-    const { cases } = fixture()
+    const { cases } = fixture({ slice: true })
     const r = node(['prepare', '--cases', cases])
     assert.equal(r.code, 0, r.out)
     const repo = join(cases, 'repos', 'b1')
     assert.equal(git(repo, 'rev-list', '--count', 'HEAD'), '2')
     assert.match(git(repo, 'diff', 'main', 'HEAD'), /refund/)
     assert.equal(git(repo, 'remote'), '')
-    assert.equal(git(repo, 'diff', '--name-only', 'main', 'HEAD'), 'src/pay.js', 'a stand-in adapter sits in both commits, so it is not part of the diff')
+    assert.equal(git(repo, 'diff', '--name-only', 'main', 'HEAD'), 'src/other.js\nsrc/pay.js', 'a stand-in adapter sits in both commits, so it is not part of the diff')
     assert.equal(git(repo, 'show', 'main:.agents/leo.md'), '# leo adapter')
+    assert.equal(git(join(cases, 'repos', 'c1'), 'diff', '--name-only', 'main', 'HEAD'), 'src/other.js\nsrc/pay.js')
+    assert.equal(git(join(cases, 'repos', 's1'), 'diff', '--name-only', 'main', 'HEAD'), 'src/pay.js', 'a slice takes only the listed paths from the head')
 })
 
 test('run calls the reviewer per case and records findings, cost and the skills hash', () => {
