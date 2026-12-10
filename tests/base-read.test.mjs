@@ -56,14 +56,16 @@ test('--field reads nested list entries from any section', () => {
     assert.equal(field(root, 'customer-facing').out.trim(), 'ui/**')
 })
 
-test('--field falls back to the working adapter when the base has none', () => {
+test('--field fails closed to run when the base has no adapter or does not resolve', () => {
     const root = mkdtempSync(join(tmpdir(), 'leo-base-read-'))
     git(root, 'init', '-q', '-b', 'main')
     write(root, 'src/app.sh', 'echo one\n')
     commit(root, 'init')
     git(root, 'checkout', '-q', '-b', 'feature')
     write(root, '.agents/leo.md', adapter({ security: 'src/auth/**' }))
-    assert.equal(field(root, 'security-paths').out.trim(), 'src/auth/**')
+    assert.equal(field(root, 'security-paths').out.trim(), 'run')
+    const bogus = run(root, 'leo-gauntlet', 'live-fingerprint', ['--field', 'security-paths', 'no-such-branch'])
+    assert.equal(bogus.out.trim(), 'run')
 })
 
 test('positional use still hashes the diff', () => {
