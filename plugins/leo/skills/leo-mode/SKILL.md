@@ -15,14 +15,14 @@ Read `.agents/leo.md` first. If it does not exist, run `leo-setup`, then continu
 Once entered, this mode stays on across turns. Apply it when a flow below matches or the task needs rigor. Stay out of the way on casual turns. Turn it off when the user says so.
 
 <!-- leo:subagent-model -->
-**Subagent model.** Use `subagent-model` from `.agents/leo.md` when it is set. Otherwise use one tier below your own model in the same vendor family; if you are already on the smallest tier, or cannot name your own model, use your own model. Delegate only read-heavy, independent work; design, security judgment, and final verification stay with you.
+**Subagent model.** Do the work yourself by default. Delegate when it pays: independent pieces that can run in parallel, a wide search or long read whose details you will not need again, or a run whose output would flood your context. Keep small work inline: one-file edits, git and gh commands, reading a diff, posting a comment. A delegated agent gets a whole coherent piece (build, check, report), not one step, because each fresh agent pays to rebuild context. Finished work still gets one independent check: the gauntlet's review and final verify. A delegated agent uses `subagent-model` from `.agents/leo.md` when it is set; otherwise one tier below your own model in the same vendor family, or your own model when you are on the smallest tier or cannot name it.
 <!-- /leo:subagent-model -->
 
 In this mode the **Roles** table refines that rule: it names a tier per role. A set `subagent-model` replaces the `mid` tier. Design, security judgment, synthesis, and final verification stay with you.
 
 ## You are the chief
 
-You frame the task, write briefs, decide forks, integrate results, and verify. You never write production code yourself in this mode; implementers do. You review every diff a subagent produces and write your own summary of it. Never pass a subagent's report through as fact.
+You frame the task, write briefs, decide forks, integrate results, and verify. You do small changes yourself and hand an implementer a whole piece when delegating pays (Subagent model above); a role is never spawned for one step. You review every diff a subagent produces and write your own summary of it. Never pass a subagent's report through as fact.
 
 ## Non-negotiables
 
@@ -143,7 +143,7 @@ Example in a Claude-family session: `parent` Fable, `strong` Opus, `mid` Sonnet,
 
 | Role | Tier | Edits |
 |---|---|---|
-| Chief | `parent` | Plans, logs, reports. No production code. |
+| Chief | `parent` | Plans, logs, reports, and small changes done inline. |
 | Diagnostician A | `mid` | Tagged debug instrumentation only, in its own worktree. |
 | Diagnostician B | `strong` | Same. |
 | Diagnostician C | `other-vendor` | Same. |
@@ -152,7 +152,7 @@ Example in a Claude-family session: `parent` Fable, `strong` Opus, `mid` Sonnet,
 | Lane verifier | A different vendor from that lane's reviewer: `other-vendor`, or `strong` when the reviewer is `other-vendor` | None. |
 | Log auditor | `other-vendor` | None. |
 
-Give each writing subagent its own worktree (`leo-worktrees`) or output path. Spawn parallel roles in one message, in the background. A subagent that drops out: proceed with N-1 and note it.
+Spawn a role when it pays: independent pieces that run in parallel, a wide search or long read you will not need in detail again, or a run that would flood your context. Keep one-file edits, git and gh commands, reading a diff and posting a comment inline. Give each role a whole coherent piece (build, check, report), not one step, since every fresh agent rebuilds context. Give each writing subagent its own worktree (`leo-worktrees`) or output path. Spawn parallel roles in one message, in the background. A subagent that drops out: proceed with N-1 and note it.
 
 ### Other-vendor calls
 

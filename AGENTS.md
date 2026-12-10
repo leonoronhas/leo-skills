@@ -9,7 +9,7 @@ This repo is a skill suite, not an app. Skills live in `plugins/leo/skills/leo-<
 - Every skill that delegates to subagents carries this block verbatim; `scripts/check.mjs` fails if any copy differs:
 
 <!-- leo:subagent-model -->
-**Subagent model.** Use `subagent-model` from `.agents/leo.md` when it is set. Otherwise use one tier below your own model in the same vendor family; if you are already on the smallest tier, or cannot name your own model, use your own model. Delegate only read-heavy, independent work; design, security judgment, and final verification stay with you.
+**Subagent model.** Do the work yourself by default. Delegate when it pays: independent pieces that can run in parallel, a wide search or long read whose details you will not need again, or a run whose output would flood your context. Keep small work inline: one-file edits, git and gh commands, reading a diff, posting a comment. A delegated agent gets a whole coherent piece (build, check, report), not one step, because each fresh agent pays to rebuild context. Finished work still gets one independent check: the gauntlet's review and final verify. A delegated agent uses `subagent-model` from `.agents/leo.md` when it is set; otherwise one tier below your own model in the same vendor family, or your own model when you are on the smallest tier or cannot name it.
 <!-- /leo:subagent-model -->
 
 - Every change under `plugins/` bumps `version` in `plugins/leo/.claude-plugin/plugin.json` (patch for fixes, minor for new or removed skills and behavior changes) and adds a matching top entry to `CHANGELOG.md`. `check.mjs` checks the entry; `scripts/version-check.mjs <base>` checks the bump. Merging to `main` tags `v<version>` and publishes the entry as a GitHub release.
