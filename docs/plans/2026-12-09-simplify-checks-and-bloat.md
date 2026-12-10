@@ -106,12 +106,12 @@ Parallel with: Tasks 2-4 for file edits (disjoint files), but merge after them. 
 ### Task 6: Dev servers: one per worktree, always stopped
 **Files:** Create `plugins/leo/skills/leo-live-check/scripts/dev-port`, `tests/dev-port.test.mjs`. Modify `plugins/leo/skills/leo-live-check/SKILL.md:29-34`, `plugins/leo/skills/leo-diagnosing-bugs/SKILL.md:33`.
 Parallel with: Task 5 (disjoint files).
-- [ ] **Step 1: Failing tests:** `dev-port` prints a number 20000-29999 derived from `cksum` of the worktree top-level path; same path gives the same port; two different temp git repos give different ports (compare on two fixed path strings to avoid a flaky collision).
-- [ ] **Step 2:** Run; FAIL.
-- [ ] **Step 3:** Write `dev-port` (`printf %s "$(git rev-parse --show-toplevel)" | cksum | awk '{print 20000 + $1 % 10000}'`).
-- [ ] **Step 4:** Run; PASS; shellcheck.
-- [ ] **Step 5:** Edit live-check step 3: start the server with `PORT=$(dev-port)` and the `dev-url` host's port replaced by it; record the pid in `$(git rev-parse --git-dir)/leo-dev.pid`; a rerun reuses a live pid instead of restarting; step 7 always stops a server the run started, on pass or fail. The per-worktree port plus one server per worktree is the cap; say so in one sentence. Edit diagnosing-bugs :33: start the dev server the same way and stop it when the loop is built or abandoned.
-- [ ] Commit `fix(live-check): per-worktree dev port, one server, always stopped`.
+- [x] **Step 1: Failing tests:** `dev-port` prints a number 20000-29999 derived from `cksum` of the worktree top-level path; same path gives the same port; two different temp git repos give different ports (compare on two fixed path strings to avoid a flaky collision).
+- [x] **Step 2:** Run; FAIL.
+- [x] **Step 3:** Write `dev-port` (`printf %s "$(git rev-parse --show-toplevel)" | cksum | awk '{print 20000 + $1 % 10000}'`).
+- [x] **Step 4:** Run; PASS; shellcheck.
+- [x] **Step 5:** Edit live-check step 3: start the server with `PORT=$(dev-port)` and the `dev-url` host's port replaced by it; record the pid in `$(git rev-parse --git-dir)/leo-dev.pid`; a rerun reuses a live pid instead of restarting; step 7 always stops a server the run started, on pass or fail. The per-worktree port plus one server per worktree is the cap; say so in one sentence. Edit diagnosing-bugs :33: start the dev server the same way and stop it when the loop is built or abandoned.
+- [x] Commit `fix(live-check): per-worktree dev port, one server, always stopped`.
 
 ### Task 7: Release 0.7.0
 **Files:** Modify `plugins/leo/.claude-plugin/plugin.json` (0.6.0 to 0.7.0), `CHANGELOG.md` (top entry), `README.md` (one line on the lock, and fix `:83` here only if Phase 3 has not started).
