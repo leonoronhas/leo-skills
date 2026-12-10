@@ -80,7 +80,7 @@ Stages run in this order, so reviews see final code.
 | # | Stage | Notes |
 |---|---|---|
 | 1 | `leo-simplify` | Runs first. |
-| 2 | Review: one Code lane (bugs, standards, spec), plus Security and Performance on matching paths | At most 3 reviewers, in parallel, on the same diff. Security and Performance run when the diff touches the adapter's `security-paths` or `performance-paths`, read from the base branch; a blank `security-paths` runs Security on every diff. The orchestrator runs the Tests check (`base-head`) itself. A cross-vendor verifier confirms or refutes each finding at `high` or above; the orchestrator checks `medium` findings itself. |
+| 2 | Review: one Code lane (bugs, standards, spec), plus Security and Performance on matching paths | At most 3 reviewers, in parallel, on the same diff. Security and Performance run when the diff touches the adapter's `security-paths` or `performance-paths`, read from the base branch; a blank `security-paths` runs Security on every diff. The orchestrator runs the Tests check (`base-head`) itself. A diff of about 50 lines or fewer that touches no risk, security, migration or agent-instruction path is reviewed inline by the orchestrator, with no lane subagents (`scale: small` in the report). A cross-vendor verifier confirms or refutes each finding at `high` or above; the orchestrator checks `medium` findings itself. |
 | 3 | `leo-live-check` | Customer-facing changes only. |
 | 4 | `leo-trust-but-verify` | Runs last, once, after the auto-fix loop: the only full run of the checks (`verify --full`) for the pull request. Returns the verdict. |
 
