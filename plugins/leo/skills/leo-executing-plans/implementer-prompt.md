@@ -83,8 +83,14 @@ Dispatch a subagent:
     - The task requires architectural decisions with multiple valid approaches
     - You can't get clarity on code beyond what was provided, or keep reading
       file after file without progress
-    - You are uncertain your approach is correct
     - The task needs restructuring the plan didn't anticipate
+    - A tool call or command was denied (a sandbox or permission rule). The
+      denial is the user's limit: do not reach the same action by another
+      route. A different design that reaches the goal without it is fine.
+
+    Uncertainty alone is not BLOCKED: try the approach and let the tests
+    judge it. Before you call the task infeasible or a dead end, split it and
+    attempt the smallest piece; report what that attempt showed.
 
     ## Before Reporting Back: Self-Review
 
