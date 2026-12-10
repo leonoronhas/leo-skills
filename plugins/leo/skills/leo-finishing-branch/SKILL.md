@@ -29,7 +29,7 @@ Read `.agents/leo.md` first. If it does not exist, run `leo-setup`, then continu
 
 ## Step 1: Verify Tests
 
-Run the `leo-trust-but-verify` skill's `scripts/verify` on the tree you are about to integrate. It runs `test`, `typecheck`, `lint`, and `build` from `.agents/leo.md` when set; an earlier green run does not count. If `test` is blank, ask the user for the command.
+Run the `leo-gauntlet` skill's `scripts/gate-check`. A passing report for the current tree hash is the proof: do not rerun the checks. Only when no passing report exists for this tree, run the `leo-trust-but-verify` skill's `scripts/verify` on the tree you are about to integrate. It runs `test`, `typecheck-changed` (or `typecheck`), `lint`, and `build` from `.agents/leo.md` when set. If `test` is blank, ask the user for the command.
 
 **If anything fails**, report the failures and stop. The menu comes after a green run:
 

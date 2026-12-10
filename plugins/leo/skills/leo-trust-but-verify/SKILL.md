@@ -44,7 +44,7 @@ BEFORE saying "done", "fixed", "working", "passing", "implemented", "ready to sh
 4. **Match output to claim** — does it actually confirm?
 5. **Only then** make the claim, citing the evidence
 
-For the adapter's checks, run `scripts/verify` from this skill's directory. It runs `typecheck`, `lint`, `test`, and `build` from `.agents/leo.md`, fails on leftover `__*` scratch files, and writes a transcript. Cite its summary lines and transcript path.
+For the adapter's checks, run `scripts/verify` from this skill's directory. It runs `typecheck-changed` (or `typecheck` when that is blank), `lint`, `test`, and `build` from `.agents/leo.md`, fails on leftover `__*` scratch files, and writes a transcript. `--full` runs the full `typecheck` instead, and `--gate` runs the adapter's `gate` instead of the four checks; only `leo-gauntlet`'s final stage passes them. Each command waits its turn behind a machine-wide lock, so checks from several sessions run one at a time. Cite its summary lines and transcript path.
 
 A claim of equality ("identical", "unchanged", "same output") needs a byte compare (`cmp` or a checksum) shown in the evidence, not a read of a diff summary. "CI will check it" is not evidence when the project has no working CI: run the local gate and show its output.
 
