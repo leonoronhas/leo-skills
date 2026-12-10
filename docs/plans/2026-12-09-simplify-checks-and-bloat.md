@@ -188,6 +188,16 @@ Parallel with: Tasks 12, 14. Depends on Tasks 8, 9, 10.
 - [ ] Rerun the Task 10 eval; recall must not fall below the frozen threshold, else revert this task alone.
 - [ ] Commit `feat(gauntlet): one combined reviewer; security and performance on matching paths only`.
 
+### Task 13b: delegate when it pays; the gauntlet scales to the change; speed lines
+[unhobbling, caching, verification] Added by Leo on 2026-12-09. Delegating by rule pays to rebuild context for small work, and a small diff gets the full lane fan-out.
+**Files:** `AGENTS.md` (canonical subagent-model block) and every SKILL.md carrying the block, `plugins/leo/skills/leo-mode/SKILL.md` (Roles), `plugins/leo/skills/leo-executing-plans/SKILL.md` (dispatch rules), `plugins/leo/skills/leo-gauntlet/SKILL.md` (scale rule, report), plus the skills where each speed line belongs. Test: `tests/check.test.mjs` only if `check.mjs` changes; `gate-check` tests only if the report header changes.
+Depends on Task 13 (same gauntlet section). Lands in the 0.8.0 PR.
+- [ ] Subagent guidance, in the shared block, leo-mode Roles and executing-plans dispatch: do the work yourself by default; delegate when it pays (independent pieces that can run in parallel, a wide search or long read whose details you will not need again, a run that would flood your context); keep small work inline (one-file edits, git and gh commands, reading a diff, posting a comment); a delegated agent gets a whole coherent piece (build, check, report), not one step, because each fresh agent rebuilds context; finished work still gets one independent check, the gauntlet's review and final verify. Drop every "Delegate only..." and "must dispatch" wording. Update the AGENTS.md canonical text and every copy together (`check.mjs` compares them); Task 19 later gives the block one home.
+- [ ] The gauntlet scales to the change: a diff of about 50 changed lines or fewer that touches no `Risk areas` entry, `security-paths` glob, migration or agent-instruction file gets an inline review by the orchestrator (bugs, standards and security lenses) and the final verify, with no lane subagents; the report records `scale: small`. Everything else runs the lanes.
+- [ ] Speed lines, one sentence each where they belong: scoped checks while iterating and the full gate once on the finished tree; long commands in the background with no polling; follow-through (merge, cleanup, next step) in one action, not one round trip each.
+- [ ] Recall eval on the small path: a small-case set (diffs of 50 lines or fewer), frozen before any run, scored control arm against the small path. Word count and the small-path recall go in the PR.
+- [ ] Check command. Commit `feat(skills): delegate when it pays; the gauntlet scales to the change`.
+
 ### Task 14: leo-mode diagnosis panel is opt-in
 **Files:** Modify `plugins/leo/skills/leo-mode/SKILL.md:170-171`.
 Parallel with: Tasks 12, 13.
@@ -221,7 +231,7 @@ Parallel with: everything else in Phase 2 (disjoint tree). Not part of release 0
 
 ### Task 18: Release 0.8.0
 **Files:** `plugin.json`, `CHANGELOG.md`.
-Depends on Tasks 8-16. Trigger eval is not required (no description change); run it anyway at Phase 4.
+Depends on Tasks 8-16 and 13b. Trigger eval is not required (no description change); run it anyway at Phase 4.
 - [ ] Check command, version-check, PR.
 
 ---
