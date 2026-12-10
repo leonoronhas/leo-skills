@@ -117,7 +117,16 @@ const PROMPT = (skills) => `You are running one stage of a code review gate, for
 {"findings":[{"file":"path/from/repo/root","line":123,"severity":"blocker|high|medium|low","lane":"lane name","summary":"one line","verifier":"confirmed|refuted|can't tell|none","fix":true}]}
 List every finding any reviewer raised, dismissed ones included. \`verifier\` is the verifier's ruling, or \`none\` when no verifier ran. \`fix\` is true when the gauntlet's auto-fix loop would fix the finding, as that file defines it, and false otherwise.`
 
-const READ_ONLY = ['Read', 'Grep', 'Glob', 'Agent', 'Task', 'Bash(git:*)', 'Bash(ls:*)', 'Bash(cat:*)', 'Bash(grep:*)', 'Bash(rg:*)', 'Bash(sed:*)', 'Bash(head:*)', 'Bash(tail:*)', 'Bash(wc:*)', 'Bash(find:*)']
+// Read tools and read-only git subcommands only: no find, sed or bare git, which can run programs
+// (find -exec, sed e, git aliases). No setting sources, so a case repo cannot bring hooks of its
+// own, and a minimal env, so no token from this shell reaches the reviewer.
+const READ_ONLY = [
+    'Read', 'Grep', 'Glob', 'Agent', 'Task',
+    'Bash(git diff:*)', 'Bash(git log:*)', 'Bash(git show:*)', 'Bash(git status:*)',
+    'Bash(git merge-base:*)', 'Bash(git rev-parse:*)', 'Bash(git ls-files:*)', 'Bash(ls:*)', 'Bash(wc:*)',
+]
+const ENV_KEEP = ['PATH', 'HOME', 'USER', 'LOGNAME', 'SHELL', 'TMPDIR', 'LANG', 'TERM']
+const minimalEnv = (extra) => ({ ...Object.fromEntries(ENV_KEEP.filter((k) => process.env[k]).map((k) => [k, process.env[k]])), ...extra })
 
 function reviewerArgv(opts) {
     if (opts.reviewer) return ['bash', ['-c', opts.reviewer]]
@@ -126,7 +135,7 @@ function reviewerArgv(opts) {
         [
             '-p', '--output-format', 'json', '--model', opts.model ?? 'sonnet',
             '--max-budget-usd', String(opts['case-usd'] ?? 3), '--no-session-persistence',
-            '--disable-slash-commands', '--setting-sources', 'project',
+            '--disable-slash-commands', '--setting-sources', '',
             '--allowedTools', ...READ_ONLY, '--disallowedTools', 'Edit', 'Write', 'NotebookEdit', 'Skill',
             '--add-dir', opts.skills,
         ],
@@ -149,7 +158,7 @@ function reviewOne(opts, c, k, hash) {
         const work = mkdtempSync(join(tmpdir(), `recall-${c.id}-`))
         cpSync(join(opts.cases, 'repos', c.id), work, { recursive: true })
         const [cmd, argv] = reviewerArgv(opts)
-        const child = spawn(cmd, argv, { cwd: work, env: { ...process.env, RECALL_CASE: c.id } })
+        const child = spawn(cmd, argv, { cwd: work, env: opts.reviewer ? { ...process.env, RECALL_CASE: c.id } : minimalEnv({ RECALL_CASE: c.id }) })
         let stdout = ''
         let stderr = ''
         child.stdout.on('data', (d) => (stdout += d))
@@ -238,7 +247,7 @@ function matcher(frozen, judgeCmd, cachePath) {
 function score(opts) {
     const { manifest, frozen } = load(opts.cases)
     if (!opts.runs) die('--runs DIR is required')
-    const judge = opts.judge ?? 'claude -p --model haiku --disable-slash-commands --setting-sources project --no-session-persistence'
+    const judge = opts.judge ?? "claude -p --model haiku --disable-slash-commands --setting-sources '' --no-session-persistence --tools ''"
     const matches = matcher(frozen, judge, join(opts.runs, 'judge-cache.json'))
     const runs = readdirSync(opts.runs).filter((n) => /\.k\d+\.json$/.test(n)).map((n) => readJson(join(opts.runs, n)))
     const byCase = (id) => runs.filter((r) => r.case === id)

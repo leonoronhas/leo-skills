@@ -10,9 +10,10 @@
 # Usage: live-fingerprint --field NAME BASE_BRANCH
 # Print the entries of adapter field NAME (for example security-paths), one
 # per line, as the merge-base with BASE_BRANCH has them, so a diff cannot
-# rewrite the globs that decide which lanes judge it. Falls back to the
-# working .agents/leo.md when the base has none. Prints `run` when the field
-# is blank or missing: a blank path list means the lane runs on every diff.
+# rewrite the globs that decide which lanes judge it. Prints `run` when the
+# field is blank or missing, and fails closed the same way when the base
+# cannot be resolved or has no adapter: the lane then runs on every diff. The
+# working copy is never read, since it is the thing under review.
 set -euo pipefail
 usage() {
   echo "usage: live-fingerprint BASE_BRANCH [PATHSPEC...] | live-fingerprint --field NAME BASE_BRANCH" >&2
@@ -25,7 +26,8 @@ if [ "$1" = --field ]; then
   [ $# -eq 3 ] || usage
   name=$2
   base=$3
-  text=$(git show "$(git merge-base "$base" HEAD 2>/dev/null)":.agents/leo.md 2>/dev/null || cat .agents/leo.md 2>/dev/null || true)
+  mb=$(git merge-base "$base" HEAD 2>/dev/null) || { echo run; exit 0; }
+  text=$(git show "$mb:.agents/leo.md" 2>/dev/null) || { echo run; exit 0; }
   # The value may sit on the field line or in an indented list below it.
   entries=$(printf '%s\n' "$text" | awk -v key="$name" '
     found && /^[ \t]+- / {
