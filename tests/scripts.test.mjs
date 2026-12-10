@@ -9,13 +9,28 @@ import { fileURLToPath } from 'node:url'
 const SKILLS = resolve(dirname(fileURLToPath(import.meta.url)), '../plugins/leo/skills')
 const script = (skill, name) => join(SKILLS, skill, 'scripts', name)
 
-function sh(cwd, cmd, args = []) {
-    const r = spawnSync(cmd, args, { cwd, encoding: 'utf8' })
+// Each call gets its own heavy-lock dir, and never inherits a lock held by whoever runs the suite.
+function lockEnv(extra = {}) {
+    const env = { ...process.env, LEO_LOCK_DIR: mkdtempSync(join(tmpdir(), 'leo-lock-')), ...extra }
+    delete env.LEO_HEAVY_LOCK_HELD
+    return env
+}
+
+function sh(cwd, cmd, args = [], env = lockEnv()) {
+    const r = spawnSync(cmd, args, { cwd, encoding: 'utf8', env })
     return { code: r.status, out: `${r.stdout}${r.stderr}` }
 }
 
-function run(cwd, skill, name, args = []) {
-    return sh(cwd, 'bash', [script(skill, name), ...args])
+function run(cwd, skill, name, args = [], env = lockEnv()) {
+    return sh(cwd, 'bash', [script(skill, name), ...args], env)
+}
+
+// An env whose lock is held by a live process (this test runner), with a 2 s wait.
+function heldLockEnv() {
+    const env = lockEnv({ LEO_LOCK_TIMEOUT: '2' })
+    mkdirSync(join(env.LEO_LOCK_DIR, 'heavy.lock'))
+    writeFileSync(join(env.LEO_LOCK_DIR, 'heavy.lock', 'pid'), `${process.pid}\n`)
+    return env
 }
 
 function git(cwd, ...args) {
@@ -38,7 +53,8 @@ function commit(root, message) {
 function repo(commands = {}) {
     const root = mkdtempSync(join(tmpdir(), 'leo-scripts-'))
     git(root, 'init', '-q', '-b', 'main')
-    const lines = ['test', 'lint', 'typecheck', 'build'].map((k) => `- ${k}: ${commands[k] ?? ''}`)
+    const keys = ['test', 'lint', 'typecheck', 'build', ...Object.keys(commands)]
+    const lines = [...new Set(keys)].map((k) => `- ${k}: ${commands[k] ?? ''}`)
     write(root, '.agents/leo.md', `# leo adapter\n\n## Commands\n${lines.join('\n')}\n- dev: sleep 999\n\n## Git\n- base-branch: main\n`)
     write(root, 'src/app.sh', 'echo one\n')
     commit(root, 'init')
@@ -83,6 +99,91 @@ test('verify fails when no check command is set, since nothing was proven', () =
 test('verify strips backticks around a command', () => {
     const root = repo({ test: '`echo quoted`' })
     const r = run(root, 'leo-trust-but-verify', 'verify', ['out.txt'])
+    assert.equal(r.code, 0, r.out)
+})
+
+test('verify uses typecheck-changed by default and never the full typecheck', () => {
+    const root = repo({ typecheck: 'echo full', 'typecheck-changed': 'echo changed' })
+    const r = run(root, 'leo-trust-but-verify', 'verify', ['out.txt'])
+    assert.equal(r.code, 0, r.out)
+    assert.match(r.out, /ok typecheck \(changed\)/)
+    const transcript = readFileSync(join(root, 'out.txt'), 'utf8')
+    assert.match(transcript, /## typecheck \(changed\)\n\$ echo changed\nexit: 0\nchanged/)
+    assert.doesNotMatch(transcript, /full/)
+})
+
+test('verify --full runs the full typecheck, in either argument order', () => {
+    const root = repo({ typecheck: 'echo full', 'typecheck-changed': 'echo changed' })
+    for (const args of [['--full', 'out.txt'], ['out.txt', '--full']]) {
+        const r = run(root, 'leo-trust-but-verify', 'verify', args)
+        assert.equal(r.code, 0, r.out)
+        const transcript = readFileSync(join(root, 'out.txt'), 'utf8')
+        assert.match(transcript, /## typecheck\n\$ echo full\nexit: 0\nfull/)
+        assert.doesNotMatch(transcript, /changed/)
+    }
+})
+
+test('verify runs typecheck when typecheck-changed is blank, with or without --full', () => {
+    const root = repo({ typecheck: 'echo full' })
+    for (const args of [['out.txt'], ['--full', 'out.txt']]) {
+        const r = run(root, 'leo-trust-but-verify', 'verify', args)
+        assert.equal(r.code, 0, r.out)
+        assert.match(readFileSync(join(root, 'out.txt'), 'utf8'), /## typecheck\n\$ echo full/)
+    }
+})
+
+test('verify --gate runs only the gate command and writes the same transcript', () => {
+    const root = repo({ test: 'echo tests-ran', gate: 'echo gate-ran' })
+    for (const args of [['--gate', 'out.txt'], ['--full', '--gate', 'out.txt']]) {
+        const r = run(root, 'leo-trust-but-verify', 'verify', args)
+        assert.equal(r.code, 0, r.out)
+        assert.match(r.out, /ok gate/)
+        const transcript = readFileSync(join(root, 'out.txt'), 'utf8')
+        assert.match(transcript, /## gate\n\$ echo gate-ran\nexit: 0\ngate-ran/)
+        assert.doesNotMatch(transcript, /tests-ran/)
+    }
+    const red = repo({ gate: 'false' })
+    const r = run(red, 'leo-trust-but-verify', 'verify', ['--gate', 'out.txt'])
+    assert.equal(r.code, 1, r.out)
+    assert.match(r.out, /FAIL gate \(exit 1\)/)
+})
+
+test('verify --gate fails when no gate command is set, since nothing was proven', () => {
+    const root = repo({ test: 'true' })
+    const r = run(root, 'leo-trust-but-verify', 'verify', ['--gate', 'out.txt'])
+    assert.equal(r.code, 1, r.out)
+    assert.match(r.out, /no gate command is set/)
+})
+
+test('verify runs its checks under heavy-lock and fails when the lock wait times out', () => {
+    const root = repo({ test: 'echo tests-ran' })
+    const r = run(root, 'leo-trust-but-verify', 'verify', ['out.txt'], heldLockEnv())
+    assert.equal(r.code, 1, r.out)
+    assert.match(r.out, /FAIL test \(lock wait timed out; not run\)/)
+    assert.doesNotMatch(readFileSync(join(root, 'out.txt'), 'utf8'), /^tests-ran/m)
+
+    const gate = repo({ gate: 'echo gate-ran' })
+    const g = run(gate, 'leo-trust-but-verify', 'verify', ['--gate', 'out.txt'], heldLockEnv())
+    assert.equal(g.code, 1, g.out)
+    assert.match(g.out, /FAIL gate \(lock wait timed out; not run\)/)
+})
+
+test('verify stops at the first lock timeout instead of waiting again for each check', () => {
+    const root = repo({ test: 'echo tests-ran', lint: 'echo lint-ran', build: 'echo build-ran' })
+    const t0 = Date.now()
+    const r = run(root, 'leo-trust-but-verify', 'verify', ['out.txt'], heldLockEnv())
+    assert.equal(r.code, 1, r.out)
+    assert.equal(r.out.match(/^FAIL .*lock wait timed out; not run/gm)?.length, 1, r.out)
+    assert.match(r.out, /not run test \(lock wait timed out\)/)
+    assert.match(r.out, /not run build \(lock wait timed out\)/)
+    assert.ok(Date.now() - t0 < 4000, 'one wait, not one per check')
+})
+
+test('verify called while the lock is already held runs without waiting', () => {
+    const root = repo({ test: 'echo tests-ran' })
+    const env = heldLockEnv()
+    env.LEO_HEAVY_LOCK_HELD = '1'
+    const r = run(root, 'leo-trust-but-verify', 'verify', ['out.txt'], env)
     assert.equal(r.code, 0, r.out)
 })
 
@@ -237,6 +338,7 @@ test('prose-lint flags catchable writing patterns outside code fences', () => {
 test('scripts exist and are executable', () => {
     for (const [skill, name] of [
         ['leo-trust-but-verify', 'verify'],
+        ['leo-trust-but-verify', 'heavy-lock'],
         ['leo-gauntlet', 'tree-hash'],
         ['leo-gauntlet', 'live-fingerprint'],
         ['leo-gauntlet', 'gate-check'],
@@ -244,6 +346,7 @@ test('scripts exist and are executable', () => {
         ['leo-mode', 'audit'],
         ['leo-mode', 'base-head'],
         ['leo-mode', 'commit-proof'],
+        ['leo-live-check', 'dev-port'],
         ['leo-writing', 'prose-lint'],
     ]) {
         assert.ok(existsSync(script(skill, name)), `${skill}/scripts/${name}`)

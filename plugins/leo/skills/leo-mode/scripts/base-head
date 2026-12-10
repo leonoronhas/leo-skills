@@ -10,8 +10,12 @@
 #   --expect-fix    exit 0 only when the base run fails and the current run
 #                   passes
 #
+# Each leg runs under heavy-lock, taken and released per leg. If the lock
+# wait times out, base-head stops and exits 3: nothing was proven.
+#
 # Usage: base-head [--expect-fix] [--with PATH]... [--link PATH]... BASE_BRANCH -- COMMAND
 set -uo pipefail
+heavy_lock="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../../leo-trust-but-verify/scripts/heavy-lock"
 expect_fix=0
 with=()
 link=()
@@ -47,10 +51,20 @@ for path in ${link[@]+"${link[@]}"}; do
   ln -s "$root/$path" "$checkout/$path"
 done
 
-(cd "$checkout" && bash -c "$cmd") > "$tmp/base.log" 2>&1
+# A leg that never ran because the lock wait timed out is not a red leg.
+timed_out() {
+  [ "$1" -eq 3 ] && grep -q '^heavy-lock: timed out' "$2" || return 1
+  tail -n 5 "$2" | sed 's/^/  /'
+  echo "base-head: lock wait timed out; nothing was proven"
+  exit 3
+}
+
+(cd "$checkout" && "$heavy_lock" bash -c "$cmd") > "$tmp/base.log" 2>&1
 base_code=$?
-bash -c "$cmd" > "$tmp/head.log" 2>&1
+timed_out "$base_code" "$tmp/base.log"
+"$heavy_lock" bash -c "$cmd" > "$tmp/head.log" 2>&1
 head_code=$?
+timed_out "$head_code" "$tmp/head.log"
 
 echo "base: exit $base_code (${merge_base:0:7})"
 tail -n 15 "$tmp/base.log" | sed 's/^/  /'

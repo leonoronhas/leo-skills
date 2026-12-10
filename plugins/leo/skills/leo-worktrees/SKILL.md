@@ -97,7 +97,7 @@ git worktree add "$path" -b "$BRANCH_NAME"
 cd "$path"
 ```
 
-**Sandbox fallback:** If `git worktree add` fails with a permission error (sandbox denial), tell the user the sandbox blocked worktree creation and you're working in the current directory instead. Then run setup and baseline tests in place.
+**Sandbox fallback:** If `git worktree add` fails with a permission error (sandbox denial), tell the user the sandbox blocked worktree creation and you're working in the current directory instead. Then run setup in place.
 
 ## Step 2: Project Setup
 
@@ -105,18 +105,12 @@ Run the `install` command from `.agents/leo.md`. If it is blank, use the setup t
 
 If the `build` command in `.agents/leo.md` is set and the project needs a build before tests run, run it.
 
-## Step 3: Verify Clean Baseline
-
-Run the `test` command from `.agents/leo.md` to ensure the workspace starts clean. Run `typecheck` too when it is set.
-
-**If tests fail:** Report failures, ask whether to proceed or investigate. Under `leo-mode`, record the failing tests as a known-red baseline in `decisions.tsv` and continue. Later checks compare against that list, and the final report names every pre-existing failure.
-
-**If tests pass:** Report ready.
+Do not run the test suite or `typecheck` here. Tests that already fail on the base branch show up in `leo-gauntlet`'s base-head comparison, which runs only the changed tests.
 
 ### Report
 
 ```
 Worktree ready at <full-path>
-Tests passing (<N> tests, 0 failures)
+Dependencies installed (<install command, or "none documented">)
 Ready to implement <feature-name>
 ```

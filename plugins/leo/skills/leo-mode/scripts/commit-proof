@@ -4,8 +4,12 @@
 # commit is green: a failing test landing directly before its fix. The last
 # commit must be green. Exit 1 on any other red commit.
 #
+# Each commit runs under heavy-lock, taken and released per commit. If the
+# lock wait times out, commit-proof stops and exits 3: nothing was proven.
+#
 # Usage: commit-proof [--link PATH]... BASE_BRANCH -- COMMAND
 set -uo pipefail
+heavy_lock="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../../leo-trust-but-verify/scripts/heavy-lock"
 link=()
 while [ "${1:-}" = "--link" ]; do
   link+=("$2")
@@ -42,8 +46,14 @@ for sha in "${commits[@]}"; do
   for path in ${link[@]+"${link[@]}"}; do
     [ -e "$checkout/$path" ] || ln -s "$root/$path" "$checkout/$path"
   done
-  (cd "$checkout" && bash -c "$cmd") > /dev/null 2>&1
-  codes+=("$?")
+  (cd "$checkout" && "$heavy_lock" bash -c "$cmd") > "$tmp/run.log" 2>&1
+  code=$?
+  if [ "$code" -eq 3 ] && grep -q '^heavy-lock: timed out' "$tmp/run.log"; then
+    tail -n 5 "$tmp/run.log" | sed 's/^/  /'
+    echo "commit-proof: lock wait timed out at ${sha:0:7}; nothing was proven"
+    exit 3
+  fi
+  codes+=("$code")
 done
 
 bad=0
