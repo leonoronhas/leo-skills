@@ -86,8 +86,8 @@ Parallel with: Tasks 2, 4 after Task 1.
 ### Task 4: `commit-proof` takes the lock
 **Files:** Modify `plugins/leo/skills/leo-mode/scripts/commit-proof`, `tests/commit-proof.test.mjs` (create).
 Parallel with: Tasks 2, 3 after Task 1.
-- [ ] Same shape as Task 3: failing test with a live foreign lock, then wrap the per-commit `bash -c "$cmd"` in `heavy-lock`; the lock is taken and released per commit.
-- [ ] Commit `fix(mode): commit-proof runs each commit under the heavy lock`.
+- [x] Same shape as Task 3: failing test with a live foreign lock, then wrap the per-commit `bash -c "$cmd"` in `heavy-lock`; the lock is taken and released per commit.
+- [x] Commit `fix(mode): commit-proof runs each commit under the heavy lock`.
 
 ### Task 5: Full checks run once per PR (skill text)
 **Files (all Modify, SKILL.md only):**
