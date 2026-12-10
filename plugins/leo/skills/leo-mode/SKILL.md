@@ -34,6 +34,7 @@ Every brief carries these, and the Standards lane checks the diff against them.
 4. **Delete before you add.** Remove what the change makes dead (code, flags, validators, stubs) in an earlier commit than the addition. Take the smallest diff that solves the problem. A new layer, wrapper, option, or signal threaded through 2 or more layers needs a one-line reason in `decisions.tsv`.
 5. **Migrate callers, then delete.** Replacing an internal API means migrating every caller and deleting the old one in the same change. No shim, dual path, or deprecation flag. Only an API used outside the repo (a published package, external clients, persisted data) gets expand-then-contract, logged as a ruling.
 6. **Write per `leo-writing`.** Replies, briefs, PR descriptions, commit messages, code comments, gates, and `decisions.tsv` rows.
+7. **A denied action is a gate.** When a sandbox or permission rule denies a tool call, write it to `gates.md`; reaching the same action by another route, subagent or session is barred, while a different design that reaches the goal without it is allowed. Before accepting a dead-end or infeasible verdict, yours or a subagent's, split the work and try the smallest piece.
 
 ## Workspace
 

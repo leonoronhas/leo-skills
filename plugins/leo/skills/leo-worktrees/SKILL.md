@@ -97,7 +97,7 @@ git worktree add "$path" -b "$BRANCH_NAME"
 cd "$path"
 ```
 
-**Sandbox fallback:** If `git worktree add` fails with a permission error (sandbox denial), tell the user the sandbox blocked worktree creation and you're working in the current directory instead. Then run setup in place.
+**A denied `git worktree add` is a gate.** When a sandbox or permission rule denies it, the denial is the user's limit, not an obstacle: stop and tell the user, and ask whether to work in the current directory. Getting the same result by another route (another command, another agent, a different session) is barred. Under `leo-mode`, write it to `gates.md`.
 
 ## Step 2: Project Setup
 

@@ -199,9 +199,9 @@ Parallel with: Tasks 12, 13.
 [multi-agent] A sandbox denial is the user's limit, not an obstacle; and "infeasible" verdicts need a real attempt.
 **Files:** Modify `plugins/leo/skills/leo-worktrees/SKILL.md:100`, `plugins/leo/skills/leo-executing-plans/implementer-prompt.md:66-72`, `plugins/leo/skills/leo-mode/SKILL.md` (one sentence). Test: extend `tests/check.test.mjs` only if a check is added; otherwise none (prose).
 Parallel with: Task 16. Depends on Tasks 12, 14 (same files).
-- [ ] A denied action is a gate: the same action by another route, subagent or session is barred; a different design that reaches the goal is allowed (2026-12-09: `update-ref` denied, working-tree revert was right). Delete the worktrees line that works around a sandbox denial.
-- [ ] Before accepting a "dead end" or infeasible verdict, split the work and try the smallest piece. The implementer prompt must not invite BLOCKED on mere uncertainty.
-- [ ] Check command. Commit `feat(skills): denial is a gate; split before declaring a dead end`.
+- [x] A denied action is a gate: the same action by another route, subagent or session is barred; a different design that reaches the goal is allowed (2026-12-09: `update-ref` denied, working-tree revert was right). Delete the worktrees line that works around a sandbox denial.
+- [x] Before accepting a "dead end" or infeasible verdict, split the work and try the smallest piece. The implementer prompt must not invite BLOCKED on mere uncertainty.
+- [x] Check command. Commit `feat(skills): denial is a gate; split before declaring a dead end`.
 
 ### Task 16: leo-mode unattended guardrails
 [multi-agent, automations] Limits written as prose fail; limits in settings hold.
