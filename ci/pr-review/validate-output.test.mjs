@@ -247,3 +247,32 @@ test('runs the validator entry point against an actual git diff', async () => {
         await rm(directory, { recursive: true, force: true })
     }
 })
+
+test('keeps a pre-existing bug outside the changed lines, marked off the diff', async () => {
+    const result = {
+        ...validResult,
+        findings: [
+            { ...validResult.findings[0], line: 99, class: 'null-deref', pre_existing: true },
+            { ...validResult.findings[0], line: 98 },
+            { ...validResult.findings[0], class: 'wrong-return', pre_existing: false }
+        ]
+    }
+    const git = async (args) => {
+        if (args.includes('--name-only')) return Buffer.from('src/changed.ts\0')
+        return Buffer.from('@@ -10,0 +12,1 @@\n+changed\n')
+    }
+    const validated = await validateLocations(result, 'base', 'head', git)
+    assert.equal(validated.findings.length, 2)
+    assert.deepEqual(validated.findings[0], { ...validResult.findings[0], line: 99, class: 'null-deref', pre_existing: true, in_diff: false })
+    assert.equal(validated.findings[1].class, 'wrong-return')
+    assert.equal(validated.findings[1].in_diff, undefined)
+})
+
+test('accepts class and pre_existing, and the schema requires both', async () => {
+    assert.equal(validateShape({ ...validResult, findings: [{ ...validResult.findings[0], class: 'race', pre_existing: false }] }), true)
+    assert.equal(validateShape({ ...validResult, findings: [{ ...validResult.findings[0], class: '' }] }), false)
+    assert.equal(validateShape({ ...validResult, findings: [{ ...validResult.findings[0], pre_existing: 'yes' }] }), false)
+    const schema = JSON.parse(await readFile(new URL('./review-output.schema.json', import.meta.url), 'utf8'))
+    const item = schema.properties.findings.items
+    assert.ok(item.required.includes('class') && item.required.includes('pre_existing'))
+})
