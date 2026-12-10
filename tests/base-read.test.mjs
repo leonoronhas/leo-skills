@@ -15,7 +15,8 @@ function adapter({ commands = {}, security = '', base = 'main' } = {}) {
 }
 
 // main holds `base`; branch `feature` is checked out with `head` written (uncommitted unless commitHead).
-function repo(base, head, { commitHead = false } = {}) {
+// origin/HEAD names main unless origin is false.
+function repo(base, head, { commitHead = false, origin = true } = {}) {
     const root = mkdtempSync(join(tmpdir(), 'leo-base-read-'))
     git(root, 'init', '-q', '-b', 'main')
     write(root, '.agents/leo.md', base)
@@ -24,6 +25,10 @@ function repo(base, head, { commitHead = false } = {}) {
     git(root, 'checkout', '-q', '-b', 'feature')
     if (head !== undefined) write(root, '.agents/leo.md', head)
     if (commitHead) commit(root, 'change adapter')
+    if (origin) {
+        git(root, 'update-ref', 'refs/remotes/origin/main', 'main')
+        git(root, 'symbolic-ref', 'refs/remotes/origin/HEAD', 'refs/remotes/origin/main')
+    }
     return root
 }
 
@@ -125,7 +130,7 @@ test('verify flags a committed base-branch that points at the current branch', (
 
 test('verify flags a blank or unknown base-branch instead of trusting the working file', () => {
     for (const base of ['', 'no-such-branch']) {
-        const root = repo(adapter(), adapter({ base, commands: { test: 'echo head-test' } }), { commitHead: true })
+        const root = repo(adapter(), adapter({ base, commands: { test: 'echo head-test' } }), { commitHead: true, origin: false })
         const r = run(root, 'leo-trust-but-verify', 'verify', [join(root, 'v.txt')])
         assert.match(r.out, /adapter changed: needs human sign-off \(base-branch unresolved\)/, base)
     }
@@ -148,6 +153,45 @@ test('verify flags an adapter the branch adds', () => {
     commit(root, 'init')
     git(root, 'checkout', '-q', '-b', 'feature')
     write(root, '.agents/leo.md', adapter())
+    git(root, 'update-ref', 'refs/remotes/origin/main', 'main')
+    git(root, 'symbolic-ref', 'refs/remotes/origin/HEAD', 'refs/remotes/origin/main')
     const r = run(root, 'leo-trust-but-verify', 'verify', [join(root, 'v.txt')])
     assert.match(r.out, /needs human sign-off \(adapter added\)/)
+})
+
+// The branch points base-branch at itself, so the merge-base is HEAD and HEAD's own adapter would judge it.
+function selfBase({ origin }) {
+    return repo(adapter({ commands: { test: 'echo BASE_TEST' }, security: 'src/auth/**' }),
+        adapter({ commands: { test: 'echo EVIL_TEST' }, security: 'docs/**', base: 'feature' }), { commitHead: true, origin })
+}
+
+test('verify flags a base-branch that names the branch itself when origin/HEAD is unknown', () => {
+    const root = selfBase({ origin: false })
+    const r = run(root, 'leo-trust-but-verify', 'verify', ['--full', join(root, 'v.txt')])
+    assert.match(r.out, /adapter changed: needs human sign-off \(base-branch is HEAD\)/)
+    assert.match(r.out, /security lane: on/)
+})
+
+test('verify with a self base-branch reads the default branch adapter when origin/HEAD is known', () => {
+    const root = selfBase({ origin: true })
+    const out = join(root, 'v.txt')
+    const r = run(root, 'leo-trust-but-verify', 'verify', [out])
+    assert.match(r.out, /needs human sign-off \(test base-branch\)/)
+    assert.match(readFileSync(out, 'utf8'), /BASE_TEST/)
+    assert.doesNotMatch(readFileSync(out, 'utf8'), /EVIL_TEST/)
+})
+
+test('verify on the default branch with no origin/HEAD is flagged: nothing says it is the default', () => {
+    const root = repo(adapter(), undefined, { origin: false })
+    git(root, 'checkout', '-q', 'main')
+    const r = run(root, 'leo-trust-but-verify', 'verify', [join(root, 'v.txt')])
+    assert.match(r.out, /base-branch is HEAD/)
+})
+
+test('--field prints run when the base-branch it is given resolves to HEAD on a branch', () => {
+    for (const origin of [false, true]) {
+        const root = selfBase({ origin })
+        const r = run(root, 'leo-gauntlet', 'live-fingerprint', ['--field', 'security-paths', 'feature'])
+        assert.equal(r.out.trim(), 'run', `origin ${origin}`)
+    }
 })
