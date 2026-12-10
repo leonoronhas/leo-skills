@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { homedir, tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
@@ -231,5 +231,15 @@ test('the real reviewer is read-only: no write tools, no command that can start 
     assert.deepEqual(allowed.filter((t) => !t.startsWith('Bash')).sort(), ['Agent', 'Glob', 'Grep', 'Read', 'Task'])
     assert.equal(argv[argv.indexOf('--setting-sources') + 1], '', 'no setting sources, so a case repo brings no hooks')
     assert.ok(!('GITHUB_TOKEN' in env) && !('ANTHROPIC_API_KEY' in env) && Object.keys(env).every((k) => /^(PATH|HOME|USER|LOGNAME|SHELL|TMPDIR|LANG|TERM|RECALL_CASE)$/.test(k)))
+    // git diff, log and show write anywhere with --output=FILE, wherever it sits in the command.
+    assert.ok(list('--disallowedTools').includes('Bash(git *--output*)'), 'git --output is denied')
+    // HOME is a scratch dir, and the real home's secret files are denied by absolute path.
+    assert.ok(env.HOME && env.HOME !== homedir() && env.HOME.startsWith(tmpdir()), `scratch HOME, got ${env.HOME}`)
+    for (const secret of [`Read(/${homedir()}/.aws/**)`, `Read(/${homedir()}/.npmrc)`, `Read(/${homedir()}/.ssh/**)`]) {
+        assert.ok(list('--disallowedTools').includes(secret), `${secret} is denied`)
+    }
+    assert.ok(list('--disallowedTools').includes(`Bash(*${homedir()}/.aws*)`), 'shell reads of ~/.aws are denied')
+    // The scratch HOME links only the keychain folder, which sign-in needs, and denies reading it.
+    assert.ok(list('--disallowedTools').includes('Read(~/Library/Keychains/**)'), 'the linked keychain is denied')
     assert.ok(!existsSync(join(cases, 'out', 'a', 'b1.k1.json')), 'a dry run spends nothing')
 })
