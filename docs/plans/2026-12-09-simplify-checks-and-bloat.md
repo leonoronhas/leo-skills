@@ -30,10 +30,10 @@ All line references in the brief held, with these notes:
 ### Task 0: Record the before numbers
 **Files:** none; the numbers go in the final PR description.
 Parallel with: nothing; run first. Touches no file.
-- [ ] Word counts: `wc -w plugins/leo/skills/*/SKILL.md | tail -1` (expect 33375) and `wc -w plugins/leo/skills/*/* 2>/dev/null | tail -1`.
-- [ ] Description lengths: `for f in plugins/leo/skills/*/SKILL.md; do awk '/^description:/{print length($0)-13, FILENAME}' $f; done | sort -rn | head -5` (expect max about 341).
-- [ ] Trigger eval on v0.6.0: `node scripts/build-evals.mjs && claude plugin eval plugins/leo --ablation none --threshold 0.6 -j 4 --scaffold --allow-tools Edit Write --no-publish --max-cost-usd 15`. Save `plugins/leo/evals/results/` to `$TMPDIR/eval-before/` (the directory is gitignored).
-- [ ] Run `/doctor prompt-audit` in a session with the plugin installed; save the output next to the eval.
+- [x] Word counts: `wc -w plugins/leo/skills/*/SKILL.md | tail -1` (expect 33375) and `wc -w plugins/leo/skills/*/* 2>/dev/null | tail -1`.
+- [x] Description lengths: `for f in plugins/leo/skills/*/SKILL.md; do awk '/^description:/{print length($0)-13, FILENAME}' $f; done | sort -rn | head -5` (expect max about 341).
+- [x] Trigger eval on v0.6.0: `node scripts/build-evals.mjs && claude plugin eval plugins/leo --ablation none --threshold 0.6 -j 4 --scaffold --allow-tools Edit Write --no-publish --max-cost-usd 15`. Save `plugins/leo/evals/results/` to `$TMPDIR/eval-before/` (the directory is gitignored).
+- [ ] Run `/doctor prompt-audit` in a session with the plugin installed; save the output next to the eval. (Not run in Phase 1: `prompt-audit` exists only inside an interactive `/doctor` session, and `claude doctor` has no such option. Run it by hand before Phase 4.)
 Save these four outputs; Phase 4 compares against them.
 
 ---
@@ -116,8 +116,8 @@ Parallel with: Task 5 (disjoint files).
 ### Task 7: Release 0.7.0
 **Files:** Modify `plugins/leo/.claude-plugin/plugin.json` (0.6.0 to 0.7.0), `CHANGELOG.md` (top entry), `README.md` (one line on the lock, and fix `:83` here only if Phase 3 has not started).
 Depends on Tasks 1-6.
-- [ ] Check command plus `node scripts/version-check.mjs origin/main`. Open PR; CI is the gate.
-- [ ] Memory test for the phase: see Task 18.
+- [x] Check command plus `node scripts/version-check.mjs origin/main`. Open PR; CI is the gate.
+- [ ] Memory test for the phase: see Task 18. (Deferred: Task 18 runs after Phase 2 at the earliest.)
 
 ---
 

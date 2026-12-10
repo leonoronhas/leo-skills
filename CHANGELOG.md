@@ -2,6 +2,25 @@
 
 Every change to `plugins/` bumps the version in `plugins/leo/.claude-plugin/plugin.json` and adds an entry here, newest first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/). Before 1.0.0, a minor bump may remove or rename skills.
 
+## [0.7.0] - 2026-12-09
+
+### Added
+
+- `leo-trust-but-verify`: `scripts/heavy-lock` runs a command behind a machine-wide lock, so typecheck, test and build from several sessions run one at a time instead of together. `verify`, `base-head` and `commit-proof` use it. A lock wait that times out stops the script with "nothing was proven" instead of counting as a red check.
+- `leo-trust-but-verify`: `verify --full` runs the full `typecheck`; `verify --gate` runs the adapter's `gate` with the same transcript.
+- `leo-live-check`: `scripts/dev-port` gives each worktree its own dev-server port. A worktree runs at most one leo dev server, its pid is recorded, a rerun reuses it, and it is stopped on pass and on fail. `leo-diagnosing-bugs` starts and stops its server the same way.
+
+### Fixed
+
+- `leo-trust-but-verify`: `verify` now runs `typecheck-changed` when it is set. In 0.6.0 it ran only `typecheck`, so the scoped typecheck never took effect.
+
+### Changed
+
+- The full checks run once per pull request, in `leo-gauntlet`'s final stage, after its auto-fix loop. Fix rounds, `leo-executing-plans`, `leo-resolving-merge-conflicts` and `leo-receiving-review` run scoped checks only. When CI does not run the checks, the final stage runs `verify --full --gate` instead of `verify --full`.
+- `leo-finishing-branch`: a passing gauntlet report for the current tree is the proof; it reruns `verify` only when no report exists.
+- `leo-worktrees`: no baseline test or typecheck run at setup. Tests already failing on the base show up in the gauntlet's base-head comparison.
+- `leo-gauntlet`, `leo-mode`: `base-head` and `commit-proof` run only the changed test files.
+
 ## [0.6.0] - 2026-12-09
 
 ### Added
