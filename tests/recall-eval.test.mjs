@@ -205,3 +205,31 @@ test('a reply with no findings block is a failed run, not a review that found no
     assert.ok(existsSync(join(out, 'a', 'b1.k1.failed.json')))
     assert.ok(!existsSync(join(out, 'a', 'b1.k1.json')))
 })
+
+test('the real reviewer is read-only: no write tools, no command that can start a program, no settings or env', () => {
+    const { cases } = fixture()
+    node(['prepare', '--cases', cases])
+    const r = node(['run', '--cases', cases, '--arm', 'a', '--skills', cases, '--out', join(cases, 'out'), '--dry-run', '1'])
+    assert.equal(r.code, 0, r.out)
+    const { cmd, argv, env } = JSON.parse(r.out.trim().split('\n')[0])
+    assert.equal(cmd, 'claude')
+    const list = (flag) => {
+        const i = argv.indexOf(flag)
+        const out = []
+        for (let j = i + 1; j < argv.length && !argv[j].startsWith('--'); j++) out.push(argv[j])
+        return out
+    }
+    const allowed = list('--allowedTools')
+    for (const tool of ['Edit', 'Write', 'NotebookEdit', 'Skill']) {
+        assert.ok(list('--disallowedTools').includes(tool), `${tool} is denied`)
+        assert.ok(!allowed.includes(tool), `${tool} is not allowed`)
+    }
+    // Every allowed shell command is a named read-only git subcommand or a filter that cannot start a program.
+    const safe = /^Bash\((git (diff|log|show|status|merge-base|rev-parse|ls-files|blame)|ls|wc|head|tail|cat|grep|cut|uniq):\*\)$/
+    for (const tool of allowed.filter((t) => t.startsWith('Bash'))) assert.match(tool, safe)
+    assert.ok(!allowed.some((t) => /^Bash\((git|find|sed|awk|sort|rg|bash|sh|node|xargs):/.test(t) || /^Bash\(git -C/.test(t)), 'no program-starting command')
+    assert.deepEqual(allowed.filter((t) => !t.startsWith('Bash')).sort(), ['Agent', 'Glob', 'Grep', 'Read', 'Task'])
+    assert.equal(argv[argv.indexOf('--setting-sources') + 1], '', 'no setting sources, so a case repo brings no hooks')
+    assert.ok(!('GITHUB_TOKEN' in env) && !('ANTHROPIC_API_KEY' in env) && Object.keys(env).every((k) => /^(PATH|HOME|USER|LOGNAME|SHELL|TMPDIR|LANG|TERM|RECALL_CASE)$/.test(k)))
+    assert.ok(!existsSync(join(cases, 'out', 'a', 'b1.k1.json')), 'a dry run spends nothing')
+})
