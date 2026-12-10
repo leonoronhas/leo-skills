@@ -77,11 +77,11 @@ Parallel with: Tasks 3, 4 (different files) after Task 1.
 ### Task 3: `base-head` takes the lock
 **Files:** Modify `plugins/leo/skills/leo-mode/scripts/base-head`, `tests/base-head.test.mjs` (create; move nothing from `scripts.test.mjs`).
 Parallel with: Tasks 2, 4 after Task 1.
-- [ ] **Step 1: Failing test:** with a live foreign lock in `LEO_LOCK_DIR` and `LEO_LOCK_TIMEOUT=2`, base-head exits non-zero with "waiting" in output; with the lock free it runs both legs as before (reuse the repo-fixture pattern from the existing base-head test in `tests/scripts.test.mjs`; import its helpers rather than copy, or copy the two helpers if they are not exported).
-- [ ] **Step 2:** Run; FAIL.
-- [ ] **Step 3:** Run each of the two `bash -c "$cmd"` legs (:49 and the head leg) through `heavy-lock`. Hold the lock per leg, not across both, so a waiting session is not blocked for twice as long.
-- [ ] **Step 4:** Run; PASS; shellcheck.
-- [ ] **Step 5:** Commit `fix(mode): base-head runs its legs under the heavy lock`.
+- [x] **Step 1: Failing test:** with a live foreign lock in `LEO_LOCK_DIR` and `LEO_LOCK_TIMEOUT=2`, base-head exits non-zero with "waiting" in output; with the lock free it runs both legs as before (reuse the repo-fixture pattern from the existing base-head test in `tests/scripts.test.mjs`; import its helpers rather than copy, or copy the two helpers if they are not exported).
+- [x] **Step 2:** Run; FAIL.
+- [x] **Step 3:** Run each of the two `bash -c "$cmd"` legs (:49 and the head leg) through `heavy-lock`. Hold the lock per leg, not across both, so a waiting session is not blocked for twice as long.
+- [x] **Step 4:** Run; PASS; shellcheck.
+- [x] **Step 5:** Commit `fix(mode): base-head runs its legs under the heavy lock`.
 
 ### Task 4: `commit-proof` takes the lock
 **Files:** Modify `plugins/leo/skills/leo-mode/scripts/commit-proof`, `tests/commit-proof.test.mjs` (create).
