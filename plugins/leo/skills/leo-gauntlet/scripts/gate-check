@@ -3,7 +3,7 @@
 # .agents/gauntlet/<tree>.md exists, its first three lines are the tree,
 # verdict, and result lines, the tree matches, and the result line agrees
 # with the verdict and the findings: pass needs verdict PROVEN and no row
-# open at high or blocker. A row is open when its status starts with "open".
+# open at high or blocker. A row is open unless its status is a closed one.
 #
 # Usage: gate-check [TREE]
 # Default TREE: the tree-hash of the working tree (HEAD^{tree} when clean).
@@ -33,11 +33,25 @@ case "$line3" in
   *) fail "result line is '$line3'" ;;
 esac
 
-# Severity is the first column, status the last. A status that starts with
-# "open" counts, with or without a note after it ("open (needs a lock)").
-# Known closed statuses: fixed, wontfix, pre-existing. A pre-existing finding
-# was already on the base branch, so it never fails this diff's result.
-open=$(grep -Eic '^\|[[:space:]]*(high|blocker)[[:space:]]*\|.*\|[[:space:]]*open([^|]*)\|[[:space:]]*$' "$report" || true)
+# Severity is the first column, status the last. A high or blocker row is
+# open unless its status starts with a closed one: fixed, wontfix,
+# pre-existing or judgment call, with or without a note after it. Anything
+# else ("open", "still open", a status in the wrong column) counts as open,
+# so an odd format fails the gate rather than slipping through. Leading
+# whitespace, ** and a missing trailing pipe are tolerated. A pre-existing
+# finding was already on the base branch, so it never fails this diff.
+open=$(awk '
+  /^[ \t]*\|/ {
+    line = $0
+    sub(/^[ \t]*\|/, "", line)
+    sub(/\|[ \t]*$/, "", line)
+    n = split(line, cell, "|")
+    sev = tolower(cell[1]); gsub(/[ \t*`]/, "", sev)
+    if (sev != "high" && sev != "blocker") next
+    st = tolower(cell[n]); gsub(/[*`]/, "", st); gsub(/^[ \t]+|[ \t]+$/, "", st)
+    if (n < 2 || st !~ /^(fixed|wontfix|pre-existing|judgment call)([^a-z-]|$)/) count++
+  }
+  END { print count + 0 }' "$report")
 expected=fail
 if [ "$line2" = "verdict: PROVEN" ] && [ "$open" -eq 0 ]; then
   expected=pass

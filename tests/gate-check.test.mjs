@@ -49,6 +49,28 @@ test('severity comes from the first column and status from the last', () => {
     // "high" and "open" in the middle columns do not count.
     assert.equal(check('| low | high | a.ts:1 | left open on purpose | fixed |').code, 0)
     assert.equal(check('| medium | code | high.ts:1 | open | fixed |').code, 0)
-    // A status that merely contains "open" further in is not open.
-    assert.equal(check('| high | code | a.ts:1 | race | reopened then fixed |').code, 0)
+})
+
+// A high or blocker row is open unless its status is a known closed one, so an
+// odd format fails the gate instead of slipping through.
+for (const row of [
+    '| **high** | code | a.ts:1 | race | open |',
+    '  | high | code | a.ts:1 | race | open |',
+    '| high | code | a.ts:1 | race | open',
+    '| high | open | a.ts:1 | race | note |',
+    '| high | code | a.ts:1 | race | ⚠ open |',
+    '| blocker | code | a.ts:1 | race | still open |',
+    '| high | code | a.ts:1 | race | reopened then fixed |',
+]) {
+    test(`an open-looking high row fails the gate: ${row}`, () => {
+        const r = check(row)
+        assert.equal(r.code, 1, r.out)
+        assert.match(r.out, /1 open high or blocker/)
+    })
+}
+
+test('closed statuses pass in the same loose formats', () => {
+    assert.equal(check('| **High** | code | a.ts:1 | race | **fixed** |').code, 0)
+    assert.equal(check('  | blocker | code | a.ts:1 | race | judgment call').code, 0)
+    assert.equal(check('| high | code | a.ts:1 | race | Judgment call (needs product) |').code, 0)
 })
