@@ -157,10 +157,10 @@ Parallel with: Tasks 8, 9. Task 13 depends on it.
 [superpowers] Brief extraction pulled the wrong tasks, and agents wrote workspaces into the plugin cache.
 **Files:** Modify `plugins/leo/skills/leo-executing-plans/scripts/task-brief:25-29`, `plugins/leo/skills/leo-executing-plans/scripts/plan-workspace`, `plugins/leo/skills/leo-executing-plans/SKILL.md` (invocation sentence only; Task 12 owns the rest). Test: create `tests/task-brief.test.mjs`.
 Parallel with: Tasks 8, 9.
-- [ ] **Step 1: Failing tests:** `Task 6` does not pull `Task 6b`; `Task A1` and `Task 2.1` are found; an unclosed fence does not swallow later tasks; running outside a git repo exits non-zero with a message.
-- [ ] **Step 2:** Run; FAIL.
-- [ ] **Step 3:** Match the task id as a full token up to a space or colon; close an unclosed fence at the next task heading; refuse outside a git repo. SKILL.md: scripts are invoked from the working tree by absolute path, never after `cd` into the skill directory.
-- [ ] **Step 4:** Rerun; PASS; shellcheck. Commit `fix(executing-plans): task-brief ids and script invocation`.
+- [x] **Step 1: Failing tests:** `Task 6` does not pull `Task 6b`; `Task A1` and `Task 2.1` are found; an unclosed fence does not swallow later tasks; running outside a git repo exits non-zero with a message.
+- [x] **Step 2:** Run; FAIL.
+- [x] **Step 3:** Match the task id as a full token up to a space or colon; close an unclosed fence at the next task heading; refuse outside a git repo. SKILL.md: scripts are invoked from the working tree by absolute path, never after `cd` into the skill directory.
+- [x] **Step 4:** Rerun; PASS; shellcheck. Commit `fix(executing-plans): task-brief ids and script invocation`.
 
 ### Task 12: executing-plans drops per-task review; cap of 3 implementers
 **Files:** Modify `plugins/leo/skills/leo-executing-plans/SKILL.md` (:83-85 parallel rule, :112 reviewer step, :135-162 re-review loop, :178 verify loop). Delete `task-reviewer-prompt.md`, `re-review-prompt.md`. Delete `scripts/review-package` only if `git grep review-package` shows no remaining user after the edit; delete its tests in `tests/scripts.test.mjs` with it. Modify `implementer-prompt.md` (remove reviewer references; :66-72 is Task 15's). Modify `plugins/leo/skills/leo-tdd/SKILL.md:154` and `plugins/leo/skills/leo-receiving-review/SKILL.md:122-135` (cap lines only).
