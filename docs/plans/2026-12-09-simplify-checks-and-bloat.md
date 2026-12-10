@@ -185,7 +185,7 @@ Parallel with: Tasks 12, 14. Depends on Tasks 8, 9, 10.
 - [x] Its diff includes uncommitted and untracked files: `git diff --merge-base <base>` plus untracked [pocock].
 - [x] Re-review only the fix diff and never repeat a finding; a report for a new tree carries earlier findings forward when the code is unchanged [code-review, verification]. Fix rounds may resume the lane reviewer with the fix diff only for same scope, same state and no new directives, and only after Task 27 shows token and cache savings [caching]. Conflict: pstack keeps fresh agents by default because chained resumes drop directives, Pocock prefers fresh context, Superpowers resumes the implementer in fix rounds 1-3. Decision: adopt the narrow rule above, gated on data.
 - [x] Failing test first for the field handling (Task 9's tests cover it); setup's template and the gauntlet name the same two fields (`git grep -n "security-paths"` shows both). Max 3 subagents in stage 2. Lanes never run builds or tests.
-- [ ] Rerun the Task 10 eval; recall must not fall below the frozen threshold, else revert this task alone.
+- [ ] Rerun the Task 10 eval; recall must not fall below the frozen threshold, else revert this task alone. (Deferred to Task 28: the main-set AFTER arm stopped on the usage limit in Phase 2.)
 - [x] Commit `feat(gauntlet): one combined reviewer; security and performance on matching paths only`.
 
 ### Task 13b: delegate when it pays; the gauntlet scales to the change; speed lines
@@ -332,6 +332,7 @@ Needs a DigiKnock branch ready for the gauntlet (`/Users/leosantos/Git/digiknock
 ### Task 28: Eval after
 - [ ] Rerun the trigger eval and `/doctor prompt-audit` on the final release; compare with the Task 0 outputs: trigger pass rate not lower on either arm; prompt-audit finding count lower; word totals from Task 0 vs now. Controls as in Task 10 (frozen threshold, unmodified control arm, leave-one-out for multi-part edits, gaps inside noise are inconclusive) [pstack].
 - [ ] Rerun the Task 10 recall eval on the final release; recall not below the frozen threshold.
+- [ ] Add one frozen small case that takes the gauntlet's inline small path (about 50 changed lines or fewer, no `Risk areas` entry, `security-paths` glob, migration, `.agents/` or agent-instruction file), frozen before any run, and score it in both arms. In Phase 2 no frozen small case qualified, so the small path's recall is unmeasured. Also rerun the main-set AFTER arm that Phase 2 skipped on the usage limit.
 - [ ] If trigger pass rate drops, find the skill by failing row in `plugins/leo/evals/results/` and restore its trigger words (Task 20) or its removed rule (Tasks 21-23) before releasing.
 
 ---
