@@ -130,19 +130,19 @@ New tasks carry a source tag and a one-clause why. Tags: [verification] [code-re
 [verification] Today `open (note)` passes silently (seen 2026-12-09 on a real report).
 **Files:** Modify `plugins/leo/skills/leo-gauntlet/scripts/gate-check:36`. Test: create `tests/gate-check.test.mjs` (reuse `run` and fixtures from `tests/fixtures.mjs`).
 Parallel with: Tasks 9, 11 (disjoint files); do first, it is a bug.
-- [ ] **Step 1: Failing tests:** a high finding with status `open (note)` fails; `open` still fails; `fixed`, `pre-existing` and `wontfix` pass; a medium `open` passes; severity is read from the first column and status from the last.
-- [ ] **Step 2:** `node --test tests/gate-check.test.mjs`. Expected: FAIL on `open (note)`.
-- [ ] **Step 3:** Change the status match to `open([^|]*)`. Add `pre-existing` as a known status that never counts [code-review]: review findings already on base do not fail the result (a check red on base is still NOT YET, Task 21).
-- [ ] **Step 4:** Rerun; PASS; shellcheck. Commit `fix(gauntlet): gate-check counts open findings with a note`.
+- [x] **Step 1: Failing tests:** a high finding with status `open (note)` fails; `open` still fails; `fixed`, `pre-existing` and `wontfix` pass; a medium `open` passes; severity is read from the first column and status from the last.
+- [x] **Step 2:** `node --test tests/gate-check.test.mjs`. Expected: FAIL on `open (note)`.
+- [x] **Step 3:** Change the status match to `open([^|]*)`. Add `pre-existing` as a known status that never counts [code-review]: review findings already on base do not fail the result (a check red on base is still NOT YET, Task 21).
+- [x] **Step 4:** Rerun; PASS; shellcheck. Commit `fix(gauntlet): gate-check counts open findings with a note`.
 
 ### Task 9: lane globs and adapter commands come from the base branch
 [verification] A diff must not rewrite the rules that judge it; `verify` reads `.agents/leo.md` from the working tree today.
 **Files:** Modify `plugins/leo/skills/leo-gauntlet/scripts/live-fingerprint` (add `--field NAME`, read from the merge-base), `plugins/leo/skills/leo-trust-but-verify/scripts/verify:29`. Test: create `tests/base-read.test.mjs`.
 Parallel with: Tasks 8, 11.
-- [ ] **Step 1: Failing tests:** (a) a branch that adds a `security-paths` glob to its own `.agents/leo.md` does not trigger the lane: `live-fingerprint --field security-paths` prints the base value; (b) a branch that changes a command line (`test`, `gate`, `typecheck`, `build`) makes `verify` print `adapter changed: needs human sign-off` and the security lane flag on; verify still runs, no hard fail (a PR may legitimately add a command); (c) blank field prints "run".
-- [ ] **Step 2:** Run; FAIL.
-- [ ] **Step 3:** Read the adapter with `git show "$(git merge-base BASE HEAD)":.agents/leo.md`, falling back to the working file when the base has none. Compare command lines between base and head for the flag.
-- [ ] **Step 4:** Rerun; PASS; shellcheck. Commit `fix(gauntlet): lane globs and commands come from the base adapter; changed adapter is flagged`.
+- [x] **Step 1: Failing tests:** (a) a branch that adds a `security-paths` glob to its own `.agents/leo.md` does not trigger the lane: `live-fingerprint --field security-paths` prints the base value; (b) a branch that changes a command line (`test`, `gate`, `typecheck`, `build`) makes `verify` print `adapter changed: needs human sign-off` and the security lane flag on; verify still runs, no hard fail (a PR may legitimately add a command); (c) blank field prints "run".
+- [x] **Step 2:** Run; FAIL.
+- [x] **Step 3:** Read the adapter with `git show "$(git merge-base BASE HEAD)":.agents/leo.md`, falling back to the working file when the base has none. Compare command lines between base and head for the flag.
+- [x] **Step 4:** Rerun; PASS; shellcheck. Commit `fix(gauntlet): lane globs and commands come from the base adapter; changed adapter is flagged`.
 
 ### Task 10: reviewer recall eval, before the lane merge
 [code-review, verification, pstack] Merging lanes risks losing bugs; measure recall first, not after.
