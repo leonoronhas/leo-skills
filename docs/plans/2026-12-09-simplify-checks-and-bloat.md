@@ -100,8 +100,8 @@ Parallel with: Tasks 2, 3 after Task 1.
 - `plugins/leo/skills/leo-resolving-merge-conflicts/SKILL.md:24` and `plugins/leo/skills/leo-receiving-review/SKILL.md:102`: scoped `test` for the affected package, `typecheck-changed` when set; no full runs.
 - `plugins/leo/skills/leo-setup/SKILL.md:24`: keep the typecheck-changed row; add that `verify`, `base-head` and `commit-proof` serialize heavy checks machine-wide.
 Parallel with: Tasks 2-4 for file edits (disjoint files), but merge after them. Tasks 5 and 6 touch different files and can run together.
-- [ ] Edit each file; then `git grep -n "full" -- plugins/leo/skills/{leo-gauntlet,leo-finishing-branch,leo-executing-plans}/SKILL.md` and confirm every remaining mention of a full check is the gauntlet's stage 4 or `gate`.
-- [ ] Check command. Commit `fix(skills): full checks run once per PR, at the gauntlet's final stage`.
+- [x] Edit each file; then `git grep -n "full" -- plugins/leo/skills/{leo-gauntlet,leo-finishing-branch,leo-executing-plans}/SKILL.md` and confirm every remaining mention of a full check is the gauntlet's stage 4 or `gate`.
+- [x] Check command. Commit `fix(skills): full checks run once per PR, at the gauntlet's final stage`.
 
 ### Task 6: Dev servers: one per worktree, always stopped
 **Files:** Create `plugins/leo/skills/leo-live-check/scripts/dev-port`, `tests/dev-port.test.mjs`. Modify `plugins/leo/skills/leo-live-check/SKILL.md:29-34`, `plugins/leo/skills/leo-diagnosing-bugs/SKILL.md:33`.

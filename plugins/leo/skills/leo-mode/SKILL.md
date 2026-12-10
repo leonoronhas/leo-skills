@@ -227,7 +227,7 @@ Append rows with `scripts/log <task dir> <phase> <decision> <why> <evidence> <re
 ## Finish
 
 1. `leo-trust-but-verify`, run by you, never delegated.
-2. `scripts/commit-proof <base-branch> -- <test command>`: every red commit must be followed directly by its green fix (non-negotiable 2).
+2. `scripts/commit-proof <base-branch> -- <test command>`, with the test command narrowed to the test files the branch changed: every red commit must be followed directly by its green fix (non-negotiable 2). It runs each commit under the heavy lock.
 3. Reflect. Scan `decisions.tsv` and the gauntlet findings for a lesson that came up twice: the same finding, correction, or ruling. Encode each per non-negotiable 3, or list it as a gate when it needs its own PR.
 4. Reply, written per `leo-writing`:
    - What changed for the person affected, then what the next maintainer inherits.
