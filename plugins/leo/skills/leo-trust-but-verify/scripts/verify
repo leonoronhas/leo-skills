@@ -9,6 +9,16 @@
 # instead of the four checks. Every command runs under heavy-lock, so heavy
 # checks from several sessions run one at a time.
 #
+# Commands come from the base branch's .agents/leo.md (the merge-base with
+# its base-branch), so a diff cannot rewrite the checks that judge it. When
+# the branch changes a command line or base-branch, verify still runs the
+# base commands and prints `adapter changed: needs human sign-off` and
+# `security lane: on`; a PR may legitimately change a command, so this is a
+# flag, not a failure. Falls back to the working file outside a repo or when
+# the base has no adapter. Limit: base-branch itself is read from the working
+# file, so a branch that repoints it at its own history and commits that is
+# caught only when it names the current branch and origin/HEAD names another.
+#
 # Usage: verify [--full] [--gate] [OUT_FILE]
 # Default OUT_FILE: .agents/verify/<timestamp>.txt (self-ignoring directory).
 set -uo pipefail
@@ -39,17 +49,45 @@ if [ -z "$out" ]; then
 fi
 : > "$out"
 
+# field NAME [FILE] [SECTION]: the value of `- NAME:` in SECTION (default Commands).
 field() {
-  awk -v key="$1" '
-    /^## / { inside = ($0 == "## Commands") }
+  awk -v key="$1" -v section="## ${3:-Commands}" '
+    /^## / { inside = ($0 == section) }
     inside && index($0, "- " key ":") == 1 {
       value = substr($0, length("- " key ":") + 1)
       gsub(/^[ \t]+|[ \t]+$/, "", value)
       gsub(/^`|`$/, "", value)
       print value
       exit
-    }' "$adapter"
+    }' "${2:-$adapter}"
 }
+
+# Read the commands from the base adapter; compare every line verify can run.
+working=$adapter
+base_ref=$(field base-branch "$working" Git)
+if [ -n "$base_ref" ] && mb=$(git merge-base "$base_ref" HEAD 2>/dev/null); then
+  base_copy=$(mktemp)
+  trap 'rm -f "$base_copy"' EXIT
+  if git show "$mb:.agents/leo.md" > "$base_copy" 2>/dev/null; then
+    adapter=$base_copy
+    changed_lines=''
+    for name in typecheck typecheck-changed lint test build gate; do
+      [ "$(field "$name" "$adapter")" = "$(field "$name" "$working")" ] || changed_lines="$changed_lines $name"
+    done
+    # A base-branch naming the current branch makes the merge-base HEAD itself.
+    # That is normal on the default branch, and suspect anywhere else.
+    current=$(git symbolic-ref --quiet --short HEAD 2>/dev/null || true)
+    default=$(git symbolic-ref --quiet --short refs/remotes/origin/HEAD 2>/dev/null || true)
+    if [ "$(field base-branch "$adapter" Git)" != "$base_ref" ] ||
+      { [ "$base_ref" = "$current" ] && [ -n "$default" ] && [ "${default#origin/}" != "$current" ]; }; then
+      changed_lines="$changed_lines base-branch"
+    fi
+    if [ -n "$changed_lines" ]; then
+      echo "adapter changed: needs human sign-off (${changed_lines# })"
+      echo "security lane: on"
+    fi
+  fi
+fi
 
 status=0
 ran=0

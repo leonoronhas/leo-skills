@@ -6,14 +6,49 @@
 # Usage: live-fingerprint BASE_BRANCH [PATHSPEC...]
 # PATHSPEC: the customer-facing entries from .agents/leo.md. With none, the
 # whole diff is hashed.
+#
+# Usage: live-fingerprint --field NAME BASE_BRANCH
+# Print the entries of adapter field NAME (for example security-paths), one
+# per line, as the merge-base with BASE_BRANCH has them, so a diff cannot
+# rewrite the globs that decide which lanes judge it. Falls back to the
+# working .agents/leo.md when the base has none. Prints `run` when the field
+# is blank or missing: a blank path list means the lane runs on every diff.
 set -euo pipefail
-if [ $# -lt 1 ]; then
-  echo "usage: live-fingerprint BASE_BRANCH [PATHSPEC...]" >&2
+usage() {
+  echo "usage: live-fingerprint BASE_BRANCH [PATHSPEC...] | live-fingerprint --field NAME BASE_BRANCH" >&2
   exit 2
+}
+[ $# -ge 1 ] || usage
+cd "$(git rev-parse --show-toplevel)"
+
+if [ "$1" = --field ]; then
+  [ $# -eq 3 ] || usage
+  name=$2
+  base=$3
+  text=$(git show "$(git merge-base "$base" HEAD 2>/dev/null)":.agents/leo.md 2>/dev/null || cat .agents/leo.md 2>/dev/null || true)
+  # The value may sit on the field line or in an indented list below it.
+  entries=$(printf '%s\n' "$text" | awk -v key="$name" '
+    found && /^[ \t]+- / {
+      v = $0; sub(/^[ \t]+- /, "", v); gsub(/^[ \t`]+|[ \t`]+$/, "", v)
+      if (v != "") print v
+      next
+    }
+    found { exit }
+    index($0, "- " key ":") == 1 {
+      found = 1
+      v = substr($0, length("- " key ":") + 1); gsub(/^[ \t`]+|[ \t`]+$/, "", v)
+      if (v != "") print v
+    }')
+  if [ -z "$entries" ]; then
+    echo run
+  else
+    printf '%s\n' "$entries"
+  fi
+  exit 0
 fi
+
 base=$1
 shift
-cd "$(git rev-parse --show-toplevel)"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 export GIT_INDEX_FILE="$tmp/index"
