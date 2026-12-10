@@ -335,6 +335,7 @@ test('scripts exist and are executable', () => {
         ['leo-mode', 'audit'],
         ['leo-mode', 'base-head'],
         ['leo-mode', 'commit-proof'],
+        ['leo-live-check', 'dev-port'],
         ['leo-writing', 'prose-lint'],
     ]) {
         assert.ok(existsSync(script(skill, name)), `${skill}/scripts/${name}`)
