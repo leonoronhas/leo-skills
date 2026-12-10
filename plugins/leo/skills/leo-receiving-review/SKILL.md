@@ -99,7 +99,7 @@ FOR multi-item feedback:
   4. Verify no regressions
 ```
 
-Test each fix with the `test` command from `.agents/leo.md`; run `typecheck` and `lint` when set.
+Test each fix with the `test` command from `.agents/leo.md`, scoped to the affected package; run `typecheck-changed` (or `typecheck` when it is blank) and `lint` when set. No full runs here; the full checks run once, in `leo-gauntlet`'s final stage.
 
 ## When To Push Back
 

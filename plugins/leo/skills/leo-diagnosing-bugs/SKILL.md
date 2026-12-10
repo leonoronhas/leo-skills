@@ -30,7 +30,7 @@ Spend disproportionate effort here. Try several loop types before concluding non
 ### Ways to construct one, in roughly this order
 
 1. **Failing test** at whatever seam reaches the bug: unit, integration, e2e (run with the `test` command).
-2. **Curl / HTTP script** against a running dev server.
+2. **Curl / HTTP script** against a running dev server. Start one the way `leo-live-check` step 3 does (its port from that skill's `scripts/dev-port`, its pid in `dev-server.pid`), and stop it when the loop is built or abandoned.
 3. **CLI invocation** with a fixture input, diffing stdout against a known-good snapshot.
 4. **Headless browser script** (Playwright / Puppeteer) that drives the UI and asserts on DOM/console/network.
 5. **Replay a captured trace.** Save a real network request / payload / event log to disk; replay it through the code path in isolation.

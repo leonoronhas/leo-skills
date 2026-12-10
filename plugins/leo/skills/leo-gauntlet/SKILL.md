@@ -36,7 +36,7 @@ Run in this order. Do not reorder; reviews must see final code.
 | 1b | Mechanical checks | Right after simplify, before the review lanes. See below. |
 | 2 | Review lanes | See below. One subagent per lane, in parallel, on the same diff (`git diff $(git merge-base <base-branch> HEAD)` plus untracked files). |
 | 3 | `leo-live-check` | Conditional; see below. |
-| 4 | `leo-trust-but-verify` | Last. It reruns the checks itself and returns the verdict. Never reuse an earlier verdict. |
+| 4 | `leo-trust-but-verify` | Last, once, after the auto-fix loop. It runs `scripts/verify --full`, the only full run of the checks for this pull request, and returns the verdict. Never reuse an earlier verdict. |
 
 A stage that cannot run is reported `not run: <reason>` and makes the result `fail`. Only stage 3, and stage 1b when nothing is configured, may be skipped.
 
@@ -46,7 +46,7 @@ Run the commands the adapter names, each once, on the current tree: `unused-code
 
 When the adapter names none of these, report the stage as `skipped: no mechanical checks configured`, and add one line to the report suggesting they be added to `.agents/leo.md` through `leo-setup`. This does not fail the result. A configured check that cannot run (the command errors, the tool is missing) is `not run` and fails.
 
-When `ci-runs-checks` is `no` or blank, there is no CI gate: the gauntlet's own run is the gate. Run the adapter's `gate` command (the full local check) and put its output in the report.
+When `ci-runs-checks` is `no` or blank, there is no CI gate: the gauntlet's own run is the gate. Stage 4 then runs `scripts/verify --full --gate` (the adapter's `gate` command, under the heavy lock) instead of `verify --full`, not in addition. The report says which of the two ran and includes its output.
 
 ### Stage 2: review lanes
 
@@ -63,7 +63,7 @@ Tiers, used here and by `leo-mode`:
 | Spec | An issue, spec, or plan exists | `mid` | Each acceptance item mapped to diff lines, or flagged missing. The orchestrator verifies this lane. | `leo-code-review`, Spec axis |
 | Security | The diff touches a `Risk areas` entry, auth, webhooks, secrets, dependencies, or agent-instruction files | `strong` | A reachable entry point and who can call it | `leo-security-review` |
 | Performance | The diff touches the data layer, queries, the frontend bundle, or the mobile runtime | `mid` | A measurement: query count, `index-check-command`, `bundle-budget-command`, or timing | `leo-performance-review` |
-| Tests | The diff adds or changes tests, or changes tested code | `mid` | The test fails on the base and passes on the head: `leo-mode` skill's `scripts/base-head --expect-fix --with <test file> <base-branch> -- <test command>` | `leo-tdd` |
+| Tests | The diff adds or changes tests, or changes tested code | `mid` | The test fails on the base and passes on the head: `leo-mode` skill's `scripts/base-head --expect-fix --with <test file> <base-branch> -- <test command>`, with the test command narrowed to the changed test files, never the whole suite | `leo-tdd` |
 
 - A lane's verifier spawns only when its reviewer reports a finding at `high` or above, where a second model earns its cost. You confirm or dismiss each `medium` finding yourself by reading the code it names, and give the reason in the report.
 - The verifier rules on each finding: `confirmed`, `refuted`, or `can't tell`, with evidence. Refuted findings are dismissed with the verifier's reason. The orchestrator decides `can't tell`.
@@ -105,13 +105,15 @@ Any customer-facing edit since that run, including an auto-fix, changes the fing
 
 ## Auto-fix loop
 
-After stages 1-4 (including 1b):
+After stages 1-3 (including 1b):
 
 1. Fix only findings the lane verifier marked `confirmed`, `medium` findings you confirmed in Stage 2, and `can't tell` findings you confirm yourself by reading the code and reproducing or tracing them.
 2. Judgment calls (design choice, security tradeoff, behavior change, ambiguous requirement) are reported, never auto-fixed.
 3. Behavior fixes go through `leo-tdd`: failing test first. Simplify and style fixes do not need a new test.
-4. Rerun the stages the fixes touched, then `leo-trust-but-verify` in full.
+4. Rerun the review stages the fixes touched. For tests, run only the `test` command scoped to the touched package, plus `typecheck-changed` when it is set. Stage 4 does not run between rounds.
 5. At most 2 rounds. Findings still open after round 2 go in the report.
+
+Then run stage 4 once, on the final tree. If it fails, fix the failures (that counts as a round) and run stage 4 again; a stage 4 that still fails makes the result `fail`.
 
 Never commit, push, or stage. Every edit is listed in the report.
 

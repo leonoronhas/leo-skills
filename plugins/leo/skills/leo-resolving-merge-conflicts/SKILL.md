@@ -21,6 +21,6 @@ Read `.agents/leo.md` first. If it does not exist, run `leo-setup`, then continu
     - **Migrations:** two new files with the same version prefix is a conflict even when git shows none. Renumber the later one and re-check the migration tool's list.
     - **Stacked PR whose base moved:** the "conflict" is usually the base's commits being replayed. Fix it with `git rebase --onto <new-base> <old-base> <branch>`, not by resolving hunks. The new base is usually `base-branch`.
 
-4. **Run the checks the merge could have broken**, in order: `typecheck`, then the affected package's `test`, then `lint`, using the commands in `.agents/leo.md`. Run the formatter only when `formatting-owner` is `command`; when it is `hook`, the hook does it. Fix what the merge broke and nothing else.
+4. **Run the checks the merge could have broken**, in order: `typecheck-changed` (or `typecheck` when it is blank), then the affected package's `test`, then `lint`, using the commands in `.agents/leo.md`. No full runs here; the full checks run once, in `leo-gauntlet`'s final stage. Run the formatter only when `formatting-owner` is `command`; when it is `hook`, the hook does it. Fix what the merge broke and nothing else.
 
 5. **Finish.** Stage everything and commit, or `git rebase --continue` until every commit is replayed. Then use `leo-trust-but-verify` before reporting the branch as level.

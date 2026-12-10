@@ -80,11 +80,13 @@ Stages run in this order, so reviews see final code.
 | # | Stage | Notes |
 |---|---|---|
 | 1 | `leo-simplify` | Runs first. |
-| 2 | Review lanes: bugs, standards, spec, security, performance, tests | One reviewer per lane, in parallel, on the same diff. A cross-vendor verifier confirms or refutes each finding at `medium` or above. Security, performance, spec, and tests run only when the diff touches their area. |
+| 2 | Review lanes: bugs, standards, spec, security, performance, tests | One reviewer per lane, in parallel, on the same diff. A cross-vendor verifier confirms or refutes each finding at `high` or above; the orchestrator checks `medium` findings itself. Security, performance, spec, and tests run only when the diff touches their area. |
 | 3 | `leo-live-check` | Customer-facing changes only. |
-| 4 | `leo-trust-but-verify` | Runs last; reruns the checks itself and returns the verdict. |
+| 4 | `leo-trust-but-verify` | Runs last, once, after the auto-fix loop: the only full run of the checks (`verify --full`) for the pull request. Returns the verdict. |
 
 A stage that cannot run is reported `not run: <reason>` and fails the result. Only stage 3, and stage 1b when nothing is configured, may be skipped.
+
+**One heavy check at a time.** `verify`, `base-head` and `commit-proof` run typecheck, test and build behind a machine-wide lock (`heavy-lock`, a directory in `~/.cache/leo`; set `LEO_LOCK_DIR` where that is not writable), so several sessions queue instead of exhausting memory together.
 
 **Auto-fix limits**
 

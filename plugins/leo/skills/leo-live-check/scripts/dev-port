@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Print a dev-server port from 20000 to 29999 for this worktree, derived from
+# the cksum of its top-level path. Each worktree gets its own stable port, so
+# two worktrees never fight over one server.
+#
+# Usage: dev-port [PATH]   (default PATH: this worktree's top level)
+set -uo pipefail
+path=${1:-$(git rev-parse --show-toplevel)} || exit 2
+printf %s "$path" | cksum | awk '{print 20000 + $1 % 10000}'
