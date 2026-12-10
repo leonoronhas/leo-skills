@@ -168,6 +168,17 @@ test('verify runs its checks under heavy-lock and fails when the lock wait times
     assert.match(g.out, /FAIL gate \(lock wait timed out; not run\)/)
 })
 
+test('verify stops at the first lock timeout instead of waiting again for each check', () => {
+    const root = repo({ test: 'echo tests-ran', lint: 'echo lint-ran', build: 'echo build-ran' })
+    const t0 = Date.now()
+    const r = run(root, 'leo-trust-but-verify', 'verify', ['out.txt'], heldLockEnv())
+    assert.equal(r.code, 1, r.out)
+    assert.equal(r.out.match(/^FAIL .*lock wait timed out; not run/gm)?.length, 1, r.out)
+    assert.match(r.out, /not run test \(lock wait timed out\)/)
+    assert.match(r.out, /not run build \(lock wait timed out\)/)
+    assert.ok(Date.now() - t0 < 4000, 'one wait, not one per check')
+})
+
 test('verify called while the lock is already held runs without waiting', () => {
     const root = repo({ test: 'echo tests-ran' })
     const env = heldLockEnv()
