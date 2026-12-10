@@ -122,7 +122,7 @@ You're done when:
 - A typical change lands in one place.
 - Every import is reasonable, and nothing imports anything more volatile than itself.
 - Subagents have no issues left that are worth fixing.
-- Intended behavior is the same as when you started, apart from bugs the refactor fixed and logged. Prove it with `leo-trust-but-verify` against the step 0 baseline, and by re-running every oracle on the final tree and comparing its output to the reference byte for byte.
+- Intended behavior is the same as when you started, apart from bugs the refactor fixed and logged. Prove it with `leo-trust-but-verify` against the step 0 baseline, running its `scripts/verify --full` so the typecheck covers the same packages the baseline did, and by re-running every oracle on the final tree and comparing its output to the reference byte for byte.
 
 Findings from subagents and reviewers are claims. Check each against the base commit before acting on it: a finding marked certain can still be wrong.
 
