@@ -122,18 +122,52 @@ test('caldoai attribution without notice fails', () => {
     assert.ok(errors.some((e) => e.includes('caldoai/skills not in THIRD_PARTY_NOTICES.md')), errors.join('\n'))
 })
 
-test('subagent mention without rule block fails', () => {
-    const errors = check(repo({ 'plugins/leo/skills/leo-a/SKILL.md': `${SKILL}\nSpawn a subagent.\n` }))
-    assert.ok(errors.some((e) => e.includes('subagent-model rule missing or differs')), errors.join('\n'))
+const POINTER = '**Subagent model:** see `leo-setup` (Subagent model).'
+const ADAPTER = '**Adapter:** read `.agents/leo.md` first; if it is missing, run `leo-setup`.'
+const SETUP = (block = RULE) => `---\nname: leo-setup\ndescription: Sets up.\n---\n\n# Setup\n\n${block}\n\n## Template\n\n- base-branch:\n- test:\n`
+const ROSTER = '<!-- leo:roster -->\n`leo-a` `leo-setup`\n<!-- /leo:roster -->\n'
+const withSetup = (skill, setup = SETUP()) => repo({
+    'README.md': ROSTER,
+    'plugins/leo/skills/leo-a/SKILL.md': skill,
+    'plugins/leo/skills/leo-setup/SKILL.md': setup,
+    'plugins/leo/skills/leo-setup/agents/openai.yaml': OPENAI.replaceAll('leo-a', 'leo-setup'),
 })
 
-test('rule block that differs from AGENTS.md fails', () => {
-    const errors = check(repo({ 'plugins/leo/skills/leo-a/SKILL.md': `${SKILL}\nSpawn a subagent.\n\n${RULE.replace('adapter', 'other')}\n` }))
-    assert.ok(errors.some((e) => e.includes('subagent-model rule missing or differs')), errors.join('\n'))
+test('a skill that mentions subagents needs the pointer', () => {
+    const errors = check(withSetup(`${SKILL}\nSpawn a subagent.\n`))
+    assert.ok(errors.some((e) => e.includes('leo-a/SKILL.md: subagent-model pointer missing')), errors.join('\n'))
 })
 
-test('identical rule block passes', () => {
-    assert.deepEqual(check(repo({ 'plugins/leo/skills/leo-a/SKILL.md': `${SKILL}\nSpawn a subagent.\n\n${RULE}\n` })), [])
+test('a skill with only the pointer passes', () => {
+    assert.deepEqual(check(withSetup(`${SKILL}\nSpawn a subagent.\n\n${POINTER}\n`)), [])
+})
+
+test('a full copy of the block outside leo-setup fails', () => {
+    const errors = check(withSetup(`${SKILL}\nSpawn a subagent.\n\n${RULE}\n`))
+    assert.ok(errors.some((e) => e.includes('leo-a/SKILL.md: the subagent-model block lives only in leo-setup')), errors.join('\n'))
+})
+
+test('an altered full copy in leo-setup fails', () => {
+    const errors = check(withSetup(SKILL, SETUP(RULE.replace('adapter', 'other'))))
+    assert.ok(errors.some((e) => e.includes('leo-setup/SKILL.md: subagent-model block missing or differs from AGENTS.md')), errors.join('\n'))
+})
+
+test('a skill that names an adapter field needs the adapter line, and only then', () => {
+    const uses = `${SKILL}\nRun \`test\` on \`base-branch\`.\n`
+    let errors = check(withSetup(uses))
+    assert.ok(errors.some((e) => e.includes('leo-a/SKILL.md: names adapter fields but lacks the adapter line')), errors.join('\n'))
+    assert.deepEqual(check(withSetup(`${uses}\n${ADAPTER}\n`)), [])
+    // A skill that works without the adapter carries the optional form instead.
+    assert.deepEqual(check(withSetup(`${uses}\n**Adapter:** read \`.agents/leo.md\` if it exists.\n`)), [])
+    errors = check(withSetup(`${SKILL}\n${ADAPTER}\n`))
+    assert.ok(errors.some((e) => e.includes('leo-a/SKILL.md: adapter line but no adapter field named')), errors.join('\n'))
+})
+
+test('a SKILL.md of 20,000 bytes or more fails', () => {
+    const pad = (n) => SKILL + 'x'.repeat(n - Buffer.byteLength(SKILL))
+    const errors = check(repo({ 'plugins/leo/skills/leo-a/SKILL.md': pad(20001) }))
+    assert.ok(errors.some((e) => e.includes('leo-a/SKILL.md: 20001 bytes')), errors.join('\n'))
+    assert.deepEqual(check(repo({ 'plugins/leo/skills/leo-a/SKILL.md': pad(19999) })), [])
 })
 
 test('only mode ignores other missing skills and scopes leaks', () => {
@@ -181,4 +215,11 @@ test('plugin version must be semver', () => {
 test('changelog top entry needs a date', () => {
     const errors = check(repo({ 'CHANGELOG.md': CHANGELOG.replace('## [1.2.3] - 2026-01-02', '## [1.2.3]') }))
     assert.ok(errors.some((e) => e.includes('top entry has no YYYY-MM-DD date')), errors.join('\n'))
+})
+
+test('a description over 150 characters fails, and 150 passes', () => {
+    const at = (n) => SKILL.replace('Does A.', 'D'.repeat(n))
+    const errors = check(repo({ 'plugins/leo/skills/leo-a/SKILL.md': at(151) }))
+    assert.ok(errors.some((e) => e.includes('leo-a/SKILL.md: description is 151 characters')), errors.join('\n'))
+    assert.deepEqual(check(repo({ 'plugins/leo/skills/leo-a/SKILL.md': at(150) })), [])
 })

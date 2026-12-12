@@ -242,20 +242,20 @@ Net word effect: about 900-1,100 words added by amendments against about 18k cut
 
 ### Task 19: One home for each shared block
 **Files:** Modify `scripts/check.mjs` (subagent-model check at :116, :151; add a check for the adapter line), `tests/check.test.mjs`, `AGENTS.md`, and each SKILL.md carrying the block (15) or "Read `.agents/leo.md` first" (27).
-- [ ] Design: the subagent-model rule becomes one sentence per skill that delegates, `Subagent model: see leo-setup (Subagent model).`, with the full text once in `leo-setup/SKILL.md`. `check.mjs` verifies the single full copy and the pointer in each delegating skill; `AGENTS.md` keeps the canonical text for `check.mjs`. Same for "read `.agents/leo.md` first": the routing block in `leo-setup` and the repo template state it once; skills keep a pointer only where they use a field. Remove the line from skills that never read a field.
-- [ ] Add to the subagent-model text one sentence [caching]: do not hand a fresh agent context the parent already holds; standalone `leo-code-review` runs its checks in the parent or a fork.
-- [ ] New `check.mjs` gate [superpowers]: every `SKILL.md` is under 20,000 bytes, because Claude Code drops the tail of longer skills after compaction (executing-plans is 21,838 bytes today; Task 12 and Task 23 should fix it).
-- [ ] **Failing test first** in `tests/check.test.mjs`: a skill whose pointer is missing fails; a skill with an altered full copy fails; a skill with only the pointer passes; a 20,001-byte skill fails. See red, then change `check.mjs`.
-- [ ] Expected saving: about 800 words of the block, about 400 of adapter lines.
-- [ ] Commit `refactor: shared blocks live once; check.mjs enforces the pointer and size`.
+- [x] Design: the subagent-model rule becomes one sentence per skill that delegates, `Subagent model: see leo-setup (Subagent model).`, with the full text once in `leo-setup/SKILL.md`. `check.mjs` verifies the single full copy and the pointer in each delegating skill; `AGENTS.md` keeps the canonical text for `check.mjs`. Same for "read `.agents/leo.md` first": the routing block in `leo-setup` and the repo template state it once; skills keep a pointer only where they use a field. Remove the line from skills that never read a field.
+- [x] Add to the subagent-model text one sentence [caching]: do not hand a fresh agent context the parent already holds; standalone `leo-code-review` runs its checks in the parent or a fork.
+- [x] New `check.mjs` gate [superpowers]: every `SKILL.md` is under 20,000 bytes, because Claude Code drops the tail of longer skills after compaction (executing-plans is 21,838 bytes today; Task 12 and Task 23 should fix it).
+- [x] **Failing test first** in `tests/check.test.mjs`: a skill whose pointer is missing fails; a skill with an altered full copy fails; a skill with only the pointer passes; a 20,001-byte skill fails. See red, then change `check.mjs`.
+- [x] Expected saving: about 800 words of the block, about 400 of adapter lines. (Measured with Task 19 and the executing-plans trim together: 36,443 -> 32,735. The adapter line stays in every skill that names a field, which all but leo-writing already did.)
+- [x] Commit `refactor: shared blocks live once; check.mjs enforces the pointer and size`.
 
 ### Task 20: Descriptions of 150 characters or fewer
 **Files:** Modify the `description:` frontmatter of every SKILL.md over 150 characters (list from Task 0), `plugins/leo/skills/leo-setup/SKILL.md` routing block if it repeats descriptions, `tests/check.test.mjs` (add a length check to `check.mjs`: error over 150).
 Runs after Task 19 merges (both touch check.mjs).
-- [ ] Failing test: a fixture skill with a 151-char description fails `check.mjs`.
-- [ ] Each description: when to use it, one clause, no "MUST". Keep the trigger words from `evals/triggers.json`.
-- [ ] Rerun the trigger eval (command in Task 0); it must score no lower than the saved baseline, `bare` and `routed` arms both. A drop means the description lost a trigger word: restore it.
-- [ ] Commit `refactor: descriptions at 150 characters or fewer`.
+- [x] Failing test: a fixture skill with a 151-char description fails `check.mjs`.
+- [x] Each description: when to use it, one clause, no "MUST". Keep the trigger words from `evals/triggers.json`.
+- [ ] Rerun the trigger eval (command in Task 0); it must score no lower than the saved baseline, `bare` and `routed` arms both. A drop means the description lost a trigger word: restore it. (Ran, with a pass rule frozen first: routed 38/39, passes; bare 26/39 against a bar of 27, fails by one run on bare bug-obvious-fix, 0.33 -> 0.00, after the restore and its one recheck. Held for Leo in the 0.9.0 PR.)
+- [x] Commit `refactor: descriptions at 150 characters or fewer`.
 
 ### Task 21: Cut scaffolding, one skill per commit
 **Files, each its own commit, each safe to run in parallel (disjoint files):**
@@ -267,34 +267,34 @@ Runs after Task 19 merges (both touch check.mjs).
 - `plugins/leo/skills/leo-diagnosing-bugs/SKILL.md`: check for test or example files an agent could find mid-task and move them out of the skill directory [superpowers].
 - "Announce at start" lines in every skill that has one.
 - Boosters: `git grep -nE "\b(MUST|NEVER|ALWAYS|IMPORTANT|CRITICAL)\b" -- plugins/leo/skills/*/SKILL.md` has 100+ hits (executing-plans 20, tdd 14, setup 12, trust-but-verify 11, gauntlet 11, mode 10). Rewrite each as a plain sentence that says when it applies and why; drop it where the rule is already stated once. Exception: quoted text from a user-facing template and `check.mjs` leak patterns.
-- [ ] Method for every cut [pstack]: delete agent-facing prose that restates code, types, scripts or rules that a lint or `check.mjs` already enforces; where a rule is enforceable, convert it to a check, then delete the prose. Skip upstream's blinded-ablation steps.
-- [ ] Per file: apply the cut, rerun the check command, and read the result once for a rule that now says nothing about when it applies.
-- [ ] Final measure: `git grep -cE "\b(MUST|NEVER|ALWAYS|IMPORTANT|CRITICAL)\b"` total below 30, each remaining one with its reason in the same sentence.
+- [x] Method for every cut [pstack]: delete agent-facing prose that restates code, types, scripts or rules that a lint or `check.mjs` already enforces; where a rule is enforceable, convert it to a check, then delete the prose. Skip upstream's blinded-ablation steps.
+- [x] Per file: apply the cut, rerun the check command, and read the result once for a rule that now says nothing about when it applies.
+- [x] Final measure: `git grep -cE "\b(MUST|NEVER|ALWAYS|IMPORTANT|CRITICAL)\b"` total below 30, each remaining one with its reason in the same sentence.
 
 ### Task 22: Merge trust-but-verify, leo-verification-skill and the gauntlet's verdict section
 What to merge and why: `leo-trust-but-verify` and the gauntlet's verdict section both define the PROVEN / NOT YET / CAN'T PROVE spine, and the same `verify` call is described three times (gauntlet stage 4, executing-plans :178, finishing-branch :32). Keep `leo-trust-but-verify` as the only home of the spine and the `verify` call; the gauntlet and the others link to it in one sentence. Do NOT merge `leo-verification-skill`: it builds a repo's verify skill (different job, different trigger), so it only loses its copy of the spine.
 **Files:** Modify `plugins/leo/skills/leo-trust-but-verify/SKILL.md`, `plugins/leo/skills/leo-gauntlet/SKILL.md`, `plugins/leo/skills/leo-executing-plans/SKILL.md`, `plugins/leo/skills/leo-finishing-branch/SKILL.md`, `plugins/leo/skills/leo-verification-skill/SKILL.md`. Also dedupe "an agent report is not evidence" (5 places: keep one in trust-but-verify) and "do not dispatch subagents" (3 prompt templates: one sentence in the implementer prompt only).
 Depends on Task 21's trust-but-verify and gauntlet edits (same files); run after them.
-- [ ] `leo-verification-skill` drives each feature 3 times and fixes a flaky drive before handover [verification]. Add about 60 words [pstack]: "ready" means usable from an empty data dir (migrations and seed), not a process answering; a missing seed precondition fails the journey with the reason in Gotchas and the journey is never weakened; a stand-in (container for a VM, local for remote) lists every setup step the real target will not do, and those stay unverified.
-- [ ] Flaky-test rule, once, in `leo-tdd`'s home sentence and linked from the others [verification]: never skip, sleep or retry until green; root-cause with `leo-diagnosing-bugs`; with no root cause, delete the test and say why.
-- [ ] If any skill is removed or renamed, update `README.md`, `AGENTS.md` table, `evals/triggers.json` and run `node scripts/build-evals.mjs`.
-- [ ] Merge holds only if `gate-check` and the trigger eval still pass; otherwise revert this task alone.
+- [x] `leo-verification-skill` drives each feature 3 times and fixes a flaky drive before handover [verification]. Add about 60 words [pstack]: "ready" means usable from an empty data dir (migrations and seed), not a process answering; a missing seed precondition fails the journey with the reason in Gotchas and the journey is never weakened; a stand-in (container for a VM, local for remote) lists every setup step the real target will not do, and those stay unverified.
+- [x] Flaky-test rule, once, in `leo-tdd`'s home sentence and linked from the others [verification]: never skip, sleep or retry until green; root-cause with `leo-diagnosing-bugs`; with no root cause, delete the test and say why.
+- [x] If any skill is removed or renamed, update `README.md`, `AGENTS.md` table, `evals/triggers.json` and run `node scripts/build-evals.mjs`. (None was removed or renamed.)
+- [x] Merge holds only if `gate-check` and the trigger eval still pass; otherwise revert this task alone. (gate-check tests pass; the rows Task 22's skills drive, routed and bare claim-done, are back at the control: 1.00 and 0.00.)
 
 ### Task 23: leo-mode notes in 14 skills, and the largest skills
 **Files:** the "under `leo-mode`" sentences in 14 skills (`git grep -ln "leo-mode" plugins/leo/skills/*/SKILL.md`); then trim executing-plans (3457 words; do after Task 12), mode (2312), untangle (2100), diagnosing-bugs (1853), tdd (1790), security-review (1718), writing (1634).
-- [ ] Mode-specific behavior lives in `leo-mode/SKILL.md` as a table (skill, what changes); skills drop their notes unless the note changes what the skill does for a normal user.
-- [ ] Per large skill: remove restated rules and repeated tier definitions (gauntlet :53-57 vs mode :134-141: keep the gauntlet's, mode points to it). Target: each under 1500 words.
-- [ ] `leo-writing` [pstack]: compress like upstream unslop and technical-writing: one-line rules, rule numbers stable, drop explanatory prose (upstream -129 lines), drop "Must always apply." from the description; rerun the trigger eval. Biggest single saving.
-- [ ] leo-mode trims [automations]: `standing.md` holds only rules the user stated, and agent-derived rules become logged rulings or proposals; the final report inlines only decisions whose cost-if-wrong matters and points to `decisions.tsv` for the rest.
-- [ ] Conditional [caching]: in briefs (`implementer-prompt.md`, leo-mode brief format) put fixed rules first and task details last. Lowest value and unproven; do it only if Task 27's cache numbers show a gain.
-- [ ] After each: `wc -w` the file and write the number in the commit message.
+- [x] Mode-specific behavior lives in `leo-mode/SKILL.md` as a table (skill, what changes); skills drop their notes unless the note changes what the skill does for a normal user.
+- [x] Per large skill: remove restated rules and repeated tier definitions (gauntlet :53-57 vs mode :134-141: keep the gauntlet's, mode points to it). Target: each under 1500 words. (Not met for four: leo-mode 2842, since its new Skill notes table absorbed about 700 words from 14 skills; leo-setup 1623, whose Template, routing block and permissions list are held; leo-security-review 1584, every checklist item held; leo-diagnosing-bugs 1548, six phases of rules.)
+- [x] `leo-writing` [pstack]: compress like upstream unslop and technical-writing: one-line rules, rule numbers stable, drop explanatory prose (upstream -129 lines), drop "Must always apply." from the description; rerun the trigger eval. Biggest single saving.
+- [x] leo-mode trims [automations]: `standing.md` holds only rules the user stated, and agent-derived rules become logged rulings or proposals; the final report inlines only decisions whose cost-if-wrong matters and points to `decisions.tsv` for the rest.
+- [ ] Conditional [caching]: in briefs (`implementer-prompt.md`, leo-mode brief format) put fixed rules first and task details last. Lowest value and unproven; do it only if Task 27's cache numbers show a gain. (Not done: waits for Task 27.)
+- [x] After each: `wc -w` the file and write the number in the commit message.
 
 ### Task 24: push and PR creation are safe to repeat
 [automations] A rerun after a timeout must not open a second PR or log a push that failed.
 **Files:** Modify `plugins/leo/skills/leo-finishing-branch/SKILL.md:147-157`, `plugins/leo/skills/leo-handoff/SKILL.md:41` (confirm the path with `git grep -l handoff plugins`). Test: only if a script changes; otherwise none.
 Parallel with: Tasks 22, 25 (different files; finishing-branch is also in Task 22, so run after it).
-- [ ] Check for an existing PR for the branch before creating one; log the push only after the forge confirms it.
-- [ ] Check command. Commit `fix(finishing-branch): PR creation and push logging are idempotent`.
+- [x] Check for an existing PR for the branch before creating one; log the push only after the forge confirms it.
+- [x] Check command. Commit `fix(finishing-branch): PR creation and push logging are idempotent`.
 
 ### Task 25: small one-line skill edits
 One line each, all in different files; every one needs the check command and a trigger-eval look at the end.
@@ -308,13 +308,13 @@ One line each, all in different files; every one needs the check command and a t
 - `plugins/leo/skills/leo-domain-modeling/SKILL.md`: a superseded ADR is replaced by a new ADR that lists the old approach as a considered option, then deleted, with no Status line [pocock].
 - `plugins/leo/skills/leo-simplify/SKILL.md` [simplify]: one Efficiency row (remove repeated work: repeated reads, recomputation in loops); an Altitude row (fix at the shared helper or source, not each caller); replace "tests after each single simplification" with "apply the simplifications, run the scoped check once". Name these in the 0.9.0 changelog.
 Parallel with: Tasks 21-23 where files are disjoint; gauntlet, finishing-branch, writing, diagnosing-bugs and grilling are shared with Tasks 21-24, so run this task after them.
-- [ ] Apply each edit; `git grep` each phrase to confirm it appears once. Check command. Commit `docs(skills): small rules from the article and upstream reviews`.
+- [x] Apply each edit; `git grep` each phrase to confirm it appears once. Check command. Commit `docs(skills): small rules from the article and upstream reviews`.
 
 ### Task 26: README and release 0.9.0
 **Files:** `README.md:83` (verifiers run at `high` or above; one combined review lane plus path-triggered security and performance; Tests run by the orchestrator), `README.md` skill table if skills changed, `plugin.json`, `CHANGELOG.md`.
 Depends on Tasks 19-25.
-- [ ] `wc -w plugins/leo/skills/*/SKILL.md | tail -1` is about 15000 (acceptable range 13000-17000; below 13000 check for lost rules).
-- [ ] Check command, version-check, PR.
+- [ ] `wc -w plugins/leo/skills/*/SKILL.md | tail -1` is about 15000 (acceptable range 13000-17000; below 13000 check for lost rules). (Not met: 27,223, from 36,443. The plan's 18k cut was sized against 33.4k; the cuts kept every rule, and the per-skill passes stopped where only rules, held checklists and templates remained. Open item in the 0.9.0 PR.)
+- [x] Check command, version-check, PR.
 
 ---
 

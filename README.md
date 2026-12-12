@@ -102,9 +102,9 @@ Runs only when a changed path matches a `customer-facing` glob. It is skipped wh
 
 **PR gate**
 
-The report is written to `.agents/gauntlet/<tree-hash>.md`. Its first lines are `tree:`, `verdict: PROVEN|NOT YET|CAN'T PROVE`, and `result: pass|fail`. `result: pass` needs verdict `PROVEN` and no open `high` or `blocker` finding. The hash covers HEAD plus all working-tree changes, so any later edit invalidates the report. `leo-finishing-branch` refuses to open a PR without a passing report for the current tree; there is no size exemption. Merge is not gated, but the gate result is stated before merging.
+The report is written to `.agents/gauntlet/<tree-hash>.md`. Its first lines are `tree:`, `verdict: PROVEN|NOT YET|CAN'T PROVE`, and `result: pass|fail`. `result: pass` needs verdict `PROVEN` and no open `high` or `blocker` finding. The hash covers HEAD plus all working-tree changes, so any later edit invalidates the report. `leo-finishing-branch` refuses to open a PR without a passing report for the current tree; there is no size exemption. Because reports are git-ignored, the PR description carries `Verified: gauntlet <tree> PROVEN` (or `Verified: none`). A rerun reuses a PR already open for the branch instead of opening a second. Merge is not gated, but the gate result is stated before merging.
 
-**Subagent model.** The adapter's `subagent-model` if set, else one tier below the parent's model in the same vendor family.
+**Subagent model.** Do the work yourself by default and delegate a whole piece when it pays (parallel work, a wide read, a run that would flood the context). A delegated agent uses the adapter's `subagent-model` if set, else one tier below the parent's model in the same vendor family. The rule lives once, in `leo-setup`; other skills point to it.
 
 ## PR review in CI
 
@@ -129,6 +129,7 @@ Runs on non-draft PRs from the same repo. Skips empty and docs-only diffs; a dif
 
     Without Linear, `#N` GitHub issues are used through the built-in `GITHUB_TOKEN`.
 6. Merge to the base branch. It reviews PRs opened after that.
+7. Optional: turn on GitHub's "Require conversation resolution before merging" for the base branch, so an unanswered review thread blocks the merge while the review itself stays advice.
 
 ## Trigger eval
 
