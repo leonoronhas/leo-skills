@@ -118,7 +118,12 @@ function checkSkill(root, name, listed, canonical, notices, errors, fields) {
         if (fmName !== name) errors.push(`${dir}/SKILL.md: frontmatter name ${fmName ?? '(none)'} does not match ${name}`)
         if (!/^description:\s*\S/m.test(frontmatter)) errors.push(`${dir}/SKILL.md: missing description`)
         // The agent reads every description on every turn to pick a skill; long ones crowd the context.
-        const description = frontmatter.match(/^description:\s*(.*)$/m)?.[1]?.trim() ?? ''
+        // A block (`>`, `|`) or an indented continuation line belongs to the description too.
+        const [, head = '', more = ''] = frontmatter.match(/^description:[ \t]*(.*)\n?((?:[ \t]+\S.*\n?)*)/m) ?? []
+        const description = [head.replace(/^[>|][+-]?$/, ''), ...more.split('\n')]
+            .map((line) => line.trim())
+            .filter(Boolean)
+            .join(' ')
         if (description.length > 150) errors.push(`${dir}/SKILL.md: description is ${description.length} characters; keep it to 150`)
     }
     checkShared(`${dir}/SKILL.md`, name, skill, canonical, fields, errors)
