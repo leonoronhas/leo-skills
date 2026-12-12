@@ -1,6 +1,6 @@
 ---
 name: leo-trust-but-verify
-description: Use before saying anything is done, fixed, working, passing or ready. Runs the checks and gives a PROVEN / NOT YET / CAN'T PROVE verdict.
+description: Verify before claiming done. Use before saying anything is done, fixed, working, passing, implemented or ready. Gives a PROVEN / NOT YET verdict.
 ---
 
 # Trust But Verify

@@ -1,6 +1,6 @@
 ---
 name: leo-tdd
-description: Use before writing or changing any source or test code: a feature, bug fix, refactor or plan task. Failing test first, then the minimum code to pass.
+description: Test-driven development. Use before writing or changing any source code or test file: a feature, bug fix, refactor or plan task. Failing test first.
 ---
 
 # Test-Driven Development (TDD)
