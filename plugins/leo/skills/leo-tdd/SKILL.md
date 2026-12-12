@@ -1,6 +1,6 @@
 ---
 name: leo-tdd
-description: Use before writing or changing any source code, and before creating or editing any test file, for a feature, bug fix, refactor, call-site sweep, or plan task. Test-driven development with Iron Law enforcement (failing test first, minimum code to green, one slice per cycle).
+description: Use before writing or changing any source or test code: a feature, bug fix, refactor or plan task. Failing test first, then the minimum code to pass.
 ---
 
 # Test-Driven Development (TDD)

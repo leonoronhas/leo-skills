@@ -1,6 +1,6 @@
 ---
 name: leo-explain
-description: Use for "how does X work", "why is Y built this way", "where should this live", a walkthrough before changing a subsystem, or the history behind a regression. Explains runtime flow and design rationale with cited evidence and confidence labels, and ends with what a change must preserve.
+description: Use for "how does X work", "why is Y built this way", or before changing a subsystem. Explains runtime flow and design rationale with cited evidence.
 ---
 
 # Leo Explain

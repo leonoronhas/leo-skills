@@ -117,6 +117,9 @@ function checkSkill(root, name, listed, canonical, notices, errors, fields) {
         const fmName = frontmatter.match(/^name:\s*(.+)$/m)?.[1]?.trim()
         if (fmName !== name) errors.push(`${dir}/SKILL.md: frontmatter name ${fmName ?? '(none)'} does not match ${name}`)
         if (!/^description:\s*\S/m.test(frontmatter)) errors.push(`${dir}/SKILL.md: missing description`)
+        // The agent reads every description on every turn to pick a skill; long ones crowd the context.
+        const description = frontmatter.match(/^description:\s*(.*)$/m)?.[1]?.trim() ?? ''
+        if (description.length > 150) errors.push(`${dir}/SKILL.md: description is ${description.length} characters; keep it to 150`)
     }
     checkShared(`${dir}/SKILL.md`, name, skill, canonical, fields, errors)
 

@@ -1,6 +1,6 @@
 ---
 name: leo-performance-review
-description: Performance review of a diff: N+1 queries, paging correctness, bundle size, caching, missing indexes, mobile runtime pitfalls. Use for performance-focused code review.
+description: Performance review of a diff: N+1 queries, paging, bundle size, caching, missing indexes, mobile runtime. Use for performance-focused code review.
 ---
 
 # Performance Review

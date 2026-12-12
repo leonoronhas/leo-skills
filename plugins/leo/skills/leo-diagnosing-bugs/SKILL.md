@@ -1,6 +1,6 @@
 ---
 name: leo-diagnosing-bugs
-description: Use BEFORE reading or editing any code whenever the user reports a bug, regression, error, crash, failing test, or wrong, broken, or slow behavior, even when the fix looks obvious. The first step for every bug, ahead of leo-tdd. Builds a red feedback loop that reproduces the bug, finds the root cause, and hands the fix to leo-tdd.
+description: Use first for any bug, regression, error, crash, failing test, or wrong, broken or slow behavior, even when the fix looks obvious. Finds the cause.
 ---
 
 # Diagnosing Bugs

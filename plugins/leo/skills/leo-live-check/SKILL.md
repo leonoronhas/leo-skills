@@ -1,6 +1,6 @@
 ---
 name: leo-live-check
-description: Use to prove a customer-facing change works in the running app before a PR. Starts or reuses the dev server, exercises the changed behavior in a browser or over HTTP, captures evidence and errors, and ends with a fingerprinted pass/fail line.
+description: Use to prove a customer-facing change works in the running app before a PR: drives the change in a browser or over HTTP and records evidence.
 ---
 
 # Leo Live Check

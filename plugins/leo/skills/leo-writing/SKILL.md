@@ -1,6 +1,6 @@
 ---
 name: leo-writing
-description: Use whenever you write prose a person or agent will read, such as a reply, PR description, commit message, doc, README, ADR, spec, plan, review finding, decision-log row, or code comment. Writes it plain, specific, and free of AI tells, and cleans up existing text on request ("unslop this", "tighten this").
+description: Use whenever you write prose a person or agent reads: a reply, PR description, commit message, doc, plan, review finding or code comment.
 ---
 
 # Leo Writing

@@ -1,6 +1,6 @@
 ---
 name: leo-untangle-codebase
-description: Untangle a whole codebase in one pass, so agents working in it read less per change, break less without noticing, and debug faster. Lists every hidden link, needless link, surplus piece, and special case, redesigns from first principles, fixes the list, and repeats until reviewers find nothing worth fixing. Use for /leo-untangle-codebase.
+description: Whole-codebase refactor: lists hidden links, needless pieces and special cases, fixes them until review finds nothing. For /leo-untangle-codebase.
 disable-model-invocation: true
 argument-hint: "[list] [optional area or concern to focus on]"
 ---

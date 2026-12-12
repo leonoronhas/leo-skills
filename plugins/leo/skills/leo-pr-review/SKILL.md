@@ -1,6 +1,6 @@
 ---
 name: leo-pr-review
-description: Review pull requests in CI against repository standards, written policy, and their issue specification. Use for automated or manual pre-review of a fixed base...head diff when findings must be high-confidence, actionable, and terse.
+description: Review a pull request in CI against repo standards, written policy and its issue. Use for automated or manual review of a fixed base...head diff.
 ---
 
 # PR review

@@ -1,6 +1,6 @@
 ---
 name: leo-security-review
-description: Security review of a diff against a stack-neutral checklist covering authz on every entry point, tenant isolation, trusted identity, webhook signatures, test-vs-live credentials, SSRF, secrets, dependency advisories, and injection through agent-instruction files. Use for security-focused code review.
+description: Security review of a diff: authz on each entry point, tenant isolation, secrets, SSRF, webhooks, agent-file injection. For security-focused review.
 ---
 
 # Security Review

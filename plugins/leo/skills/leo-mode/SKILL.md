@@ -1,6 +1,6 @@
 ---
 name: leo-mode
-description: Sticky working mode for autonomous, evidence-first engineering. Matches the task to a flow, runs the leo-* skills each step needs, delegates by role across model tiers and vendors (a 3-model diagnosis panel, reviewer and verifier lanes), and asks the human only at batched gates. Use for /leo-mode or "work in leo mode".
+description: Opt-in autonomous mode: delegates by role across model tiers and asks the human only at batched gates. Use only for /leo-mode or "work in leo mode".
 disable-model-invocation: true
 ---
 

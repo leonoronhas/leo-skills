@@ -1,6 +1,6 @@
 ---
 name: leo-gauntlet
-description: Use before opening a pull request, or any time you want the full pre-merge gate. Runs simplify, code, security and performance review, a live check for customer-facing changes, and a final verification, auto-fixes confirmed findings, and writes a pass/fail report keyed to the working tree.
+description: Use before opening a pull request: the full pre-merge gate. Reviews, live-checks and verifies the diff, fixes findings, writes a pass/fail report.
 ---
 
 # Leo Gauntlet
