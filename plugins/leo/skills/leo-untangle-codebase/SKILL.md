@@ -39,7 +39,7 @@ List both, with these exact descriptions, and ask which to do. Then do only thos
 
 ## 2. List every problem
 
-Change nothing yet.
+Change nothing yet. First run this skill's `scripts/outcomes <base-branch>` and put its numbers at the top of the list, beside the last run's: how often landed work was reverted, or fixed within a week.
 
 Go through the codebase asking one thing: **should these pieces change together?** Write down every place the code gets the answer wrong, in the form of the [decision log example](DECISION-LOG-EXAMPLE.md), each with `file:line`. There are three ways to get it wrong.
 

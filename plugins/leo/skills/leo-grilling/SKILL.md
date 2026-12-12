@@ -41,7 +41,7 @@ The rounds below are a checklist of what to cover, not a form to paste. Grilling
    - What is the smallest version that tests the hypothesis?
    - What gets deprioritized to make room?
 
-3. **Round 2, technical risks.** Cover each family the proposal touches, plus every entry under `Risk areas`:
+3. **Round 2, technical risks.** Cover each family the proposal touches, plus every entry under `Risk areas`. When the change reaches one only through a wide shared path, ask whether the boundary can move so the risky part is smaller:
    - **Tenant/data isolation:** Does this touch tenant-scoped data? How is isolation enforced? Can one tenant see another's data through this path?
    - **Authz on every entry point:** Is access checked on every route, job, and webhook that reaches this? Is identity taken from a trusted source, not the request body?
    - **Money and test-vs-live credentials:** Can this move money? How is test vs live selected, and are test runs on sandbox credentials only? Any new webhook endpoints, and are their signatures verified?

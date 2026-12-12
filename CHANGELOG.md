@@ -2,6 +2,18 @@
 
 Every change to `plugins/` bumps the version in `plugins/leo/.claude-plugin/plugin.json` and adds an entry here, newest first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/). Before 1.0.0, a minor bump may remove or rename skills.
 
+## [0.10.0] - 2026-12-12
+
+### Added
+
+- `leo-untangle-codebase/scripts/outcomes <base-branch> [N]`: over the last N landings (default 50) it counts reverts and fix-forwards, meaning a `fix` commit that changes a line another landing added within the previous 7 days. Each is shown as a count and per 100 landings. `leo-untangle-codebase list` puts the numbers at the top of its list.
+
+### Changed
+
+- `leo-code-review`: a finding that repeats across files is one finding naming the pattern, with every location listed.
+- `leo-mode`: when a check is red on the base branch, the first role to find it logs a gate and owns the fix; the others wait for it to land.
+- `leo-grilling`: when a change reaches a risk area only through a wide shared path, ask whether the boundary can move so the risky part is smaller.
+
 ## [0.9.1] - 2026-12-12
 
 ### Fixed
