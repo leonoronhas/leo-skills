@@ -7,9 +7,7 @@ description: Use BEFORE reading or editing any code whenever the user reports a 
 
 **Adapted from:** MattPocock `diagnosing-bugs` (MIT, https://github.com/mattpocock/skills) and Superpowers `systematic-debugging` (MIT, https://github.com/obra/superpowers).
 
-## Before you start
-
-Read `.agents/leo.md` first. If it does not exist, run `leo-setup`, then continue.
+**Adapter:** read `.agents/leo.md` first; if it is missing, run `leo-setup`.
 
 A discipline for every bug. Scale each phase to the bug; skip a phase only when explicitly justified.
 

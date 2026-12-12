@@ -7,9 +7,7 @@ description: Build and sharpen a project's domain model. Use when discussing cod
 
 **Adapted from:** MattPocock `domain-modeling` (MIT, https://github.com/mattpocock/skills).
 
-## Before you start
-
-Read `.agents/leo.md` first. If it does not exist, run `leo-setup`, then continue. `domain-terms` is the glossary file (default `CONTEXT.md`); `adr-dir` is the ADR directory (default `docs/adr/`). Below, `CONTEXT.md` and `docs/adr/` stand for those two values.
+**Adapter:** read `.agents/leo.md` first; if it is missing, run `leo-setup`. `domain-terms` is the glossary file (default `CONTEXT.md`); `adr-dir` is the ADR directory (default `docs/adr/`). Below, `CONTEXT.md` and `docs/adr/` stand for those two values.
 
 Actively build and sharpen the project's domain model as you design. This is the *active* discipline: challenging terms, inventing edge-case scenarios, and writing the glossary and decisions down the moment they crystallise. (Merely *reading* `CONTEXT.md` for vocabulary is not this skill: that's a one-line habit any skill can do. This skill is for when you're changing the model, not just consuming it.)
 

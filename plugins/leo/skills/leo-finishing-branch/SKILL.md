@@ -7,9 +7,7 @@ description: Use when implementation is complete and checks pass, to choose how 
 
 **Adapted from:** Superpowers `finishing-a-development-branch` (MIT, https://github.com/obra/superpowers).
 
-## Before you start
-
-Read `.agents/leo.md` first. If it does not exist, run `leo-setup`, then continue.
+**Adapter:** read `.agents/leo.md` first; if it is missing, run `leo-setup`.
 
 ## Overview
 

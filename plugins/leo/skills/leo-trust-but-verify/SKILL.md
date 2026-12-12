@@ -7,9 +7,7 @@ description: Verify before claiming done. PROVEN / NOT YET / CAN'T PROVE verdict
 
 **Original.**
 
-## Before you start
-
-Read `.agents/leo.md` first. If it does not exist, run `leo-setup`, then continue.
+**Adapter:** read `.agents/leo.md` first; if it is missing, run `leo-setup`.
 
 ## Overview
 

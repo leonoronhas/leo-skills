@@ -7,9 +7,7 @@ description: Use whenever you write prose a person or agent will read, such as a
 
 **Adapted from:** pstack `unslop` and `technical-writing` (MIT, https://github.com/backnotprop/pstack).
 
-## Before you start
-
-Read `.agents/leo.md` if it exists. Files under `rules-files` may add repo-specific voice rules; they win over this skill where they conflict.
+**Adapter:** read `.agents/leo.md` if it exists. Files under `rules-files` may add repo-specific voice rules; they win over this skill where they conflict.
 
 The goal is text a tired engineer understands on the first read.
 
