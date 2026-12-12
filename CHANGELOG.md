@@ -2,6 +2,12 @@
 
 Every change to `plugins/` bumps the version in `plugins/leo/.claude-plugin/plugin.json` and adds an entry here, newest first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/). Before 1.0.0, a minor bump may remove or rename skills.
 
+## [0.10.1] - 2026-12-12
+
+### Fixed
+
+- The gauntlet no longer drops bugs it found. `leo-code-review` defines `medium` by consequence: in some case a user sees a wrong result, data ends up wrong, or a failure or outage is mishandled. `low` is only for wording, style or a missing test. `leo-gauntlet` dismisses a `medium` only when the code shows the failure cannot happen, never lowers a finding's severity, and fixes a confirmed `medium`. In the recall eval (two passes over 12 known bugs), final recall went from 1.5 to 2.5 and false flags from 1/5 to 0/5.
+
 ## [0.10.0] - 2026-12-12
 
 ### Added
