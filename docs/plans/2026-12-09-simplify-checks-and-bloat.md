@@ -340,14 +340,14 @@ Needs a DigiKnock branch ready for the gauntlet (`/Users/leosantos/Git/digiknock
 
 ### Task 29: Outcome counter [outcomes]
 A count of what broke after merge, so a green gauntlet can be checked against results.
-- [ ] Write a failing test first (fixture repo with a revert and a fix-forward), then `plugins/leo/skills/leo-untangle-codebase/scripts/outcomes <base-branch> [N]`: over the last N merges (default 50) it prints merges, reverts (`This reverts commit`), and fix-forwards (a commit within 7 days that touches lines an earlier merge added and whose subject starts with `fix`), each as a count and per 100 merges. Read-only; no network.
-- [ ] Call it from `leo-untangle-codebase list` and record its numbers as the Task 28 baseline.
+- [x] Write a failing test first (fixture repo with a revert and a fix-forward), then `plugins/leo/skills/leo-untangle-codebase/scripts/outcomes <base-branch> [N]`: over the last N merges (default 50) it prints merges, reverts (`This reverts commit`), and fix-forwards (a commit within 7 days that touches lines an earlier merge added and whose subject starts with `fix`), each as a count and per 100 merges. Read-only; no network.
+- [x] Call it from `leo-untangle-codebase list` and record its numbers as the Task 28 baseline. (Baseline 2026-12-12, DigiKnock main 435c1371: 50 landings, 0 reverts, 6 fix-forwards, 12.0 per 100; 12 s under bash 3.2. Landings are first-parent commits, so squash and direct commits count too; a fix that only adds lines is matched by the line above it.)
 
 ### Task 30: Small skill edits from the outcomes article [outcomes]
-- [ ] `leo-code-review`: a finding that repeats across files is one finding naming the pattern, with every location listed inside it, not one finding per instance (replaces "report every other instance" as separate findings).
-- [ ] `leo-mode`: when a check is red on the base branch, the first worker to find it logs a gate and owns the fix on its own branch; the other workers wait for it to land and update, and do not fix it themselves.
-- [ ] Optional, `leo-grilling`: when a change touches a `Risk areas` entry only through a wide shared path, ask whether the boundary can move so the risky part is smaller.
-- [ ] Words: these edits add no more than they replace; `check.mjs` passes.
+- [x] `leo-code-review`: a finding that repeats across files is one finding naming the pattern, with every location listed inside it, not one finding per instance (replaces "report every other instance" as separate findings).
+- [x] `leo-mode`: when a check is red on the base branch, the first worker to find it logs a gate and owns the fix on its own branch; the other workers wait for it to land and update, and do not fix it themselves.
+- [x] Optional, `leo-grilling`: when a change touches a `Risk areas` entry only through a wide shared path, ask whether the boundary can move so the risky part is smaller.
+- [x] Words: these edits add no more than they replace; `check.mjs` passes. (They add about 80 words: three of the four are new rules, not rewrites.)
 
 ### Follow-ups from the PR 17 review (release 0.9.1)
 - [x] `check.mjs` counts a description's full text when it is a YAML block (`>`, `|`) or continues on indented lines; it read only the first line, so a long block description passed.
