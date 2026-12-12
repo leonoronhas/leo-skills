@@ -1,6 +1,6 @@
 ---
 name: leo-diagnosing-bugs
-description: Use before reading or editing any code when a bug, regression, error, crash, failing test, or broken or slow behavior is reported. Ahead of leo-tdd.
+description: Use before reading or editing any code for a bug, regression, error, crash, failing test, or broken behavior, even when the fix looks obvious.
 ---
 
 # Diagnosing Bugs
