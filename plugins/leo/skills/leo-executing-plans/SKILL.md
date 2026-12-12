@@ -1,6 +1,6 @@
 ---
 name: leo-executing-plans
-description: Use when executing an implementation plan with independent tasks in the current session. Dispatches a fresh implementer per task, reviews each diff, and ends at leo-finishing-branch.
+description: Use to execute an implementation plan in this session: runs each task inline or via a fresh implementer, checks each diff, then finishes the branch.
 ---
 
 # Leo Executing Plans

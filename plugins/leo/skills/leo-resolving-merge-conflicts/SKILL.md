@@ -1,6 +1,6 @@
 ---
 name: leo-resolving-merge-conflicts
-description: Resolve an in-progress git merge or rebase conflict. Use when `git status` shows unmerged paths, a rebase onto the base branch stopped on a conflict, or a stacked PR shows conflicts after its base moved.
+description: Resolve an in-progress git merge or rebase conflict. Use when git status shows unmerged paths or a stacked PR conflicts after its base moved.
 ---
 
 # Resolving Merge Conflicts

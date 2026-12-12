@@ -216,3 +216,10 @@ test('changelog top entry needs a date', () => {
     const errors = check(repo({ 'CHANGELOG.md': CHANGELOG.replace('## [1.2.3] - 2026-01-02', '## [1.2.3]') }))
     assert.ok(errors.some((e) => e.includes('top entry has no YYYY-MM-DD date')), errors.join('\n'))
 })
+
+test('a description over 150 characters fails, and 150 passes', () => {
+    const at = (n) => SKILL.replace('Does A.', 'D'.repeat(n))
+    const errors = check(repo({ 'plugins/leo/skills/leo-a/SKILL.md': at(151) }))
+    assert.ok(errors.some((e) => e.includes('leo-a/SKILL.md: description is 151 characters')), errors.join('\n'))
+    assert.deepEqual(check(repo({ 'plugins/leo/skills/leo-a/SKILL.md': at(150) })), [])
+})

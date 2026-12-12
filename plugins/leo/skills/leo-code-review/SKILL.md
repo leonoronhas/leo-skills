@@ -1,6 +1,6 @@
 ---
 name: leo-code-review
-description: Reviews the branch diff on two axes, repo standards and the originating issue, with confidence-scored findings. Use before opening a PR, when asked to review a branch or working tree, or as the code stage of leo-gauntlet.
+description: Reviews the branch diff with three lenses: bugs, repo standards, the originating issue. Use before a PR, to review a branch, or as a gauntlet lane.
 ---
 
 # Code Review

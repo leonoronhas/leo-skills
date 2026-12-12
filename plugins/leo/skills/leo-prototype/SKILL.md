@@ -1,6 +1,6 @@
 ---
 name: leo-prototype
-description: Build a throwaway prototype to answer one design question. Use when the user wants to feel out a state model or business logic before building it, or to see several UI directions for a page before committing to one.
+description: Build a throwaway prototype to answer one design question: a state model or business logic to feel out, or several UI directions for a page.
 ---
 
 # Prototype

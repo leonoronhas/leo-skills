@@ -1,6 +1,6 @@
 ---
 name: leo-verification-skill
-description: Use when a repo has no scripted way to drive its app and prove behavior, or when its verification skill has drifted from the app. Creates a project-local verify-<app> skill (launch, doctor, drive, evidence, cleanup, feature map) and records it in .agents/leo.md, or maintains an existing one with one source pass and one live pass.
+description: Use when a repo has no scripted way to drive its app and prove behavior, or its verify skill drifted. Creates or maintains a verify-<app> skill.
 ---
 
 # Leo Verification Skill

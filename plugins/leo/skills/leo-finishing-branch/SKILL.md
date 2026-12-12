@@ -1,6 +1,6 @@
 ---
 name: leo-finishing-branch
-description: Use when implementation is complete and checks pass, to choose how to integrate the work. Offers merge, pull request, keep, or discard. A pull request needs a passing leo-gauntlet report for the current tree.
+description: Use when implementation is done and checks pass, to wrap up the branch: merge, open a PR, keep or discard. A PR needs a passing leo-gauntlet report.
 ---
 
 # Leo Finishing Branch

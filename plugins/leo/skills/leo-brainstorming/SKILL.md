@@ -1,6 +1,6 @@
 ---
 name: leo-brainstorming
-description: You MUST use this before any creative work - creating features, building components, adding functionality, or modifying behavior. Explores user intent, requirements and design before implementation.
+description: Use before any creative work: a new feature, component, added functionality or behavior change. Explores intent, requirements and design first.
 ---
 
 # Brainstorming Ideas Into Designs
