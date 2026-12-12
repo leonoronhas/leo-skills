@@ -2,6 +2,29 @@
 
 Every change to `plugins/` bumps the version in `plugins/leo/.claude-plugin/plugin.json` and adds an entry here, newest first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/). Before 1.0.0, a minor bump may remove or rename skills.
 
+## [0.9.0] - 2026-12-11
+
+### Changed
+
+- SKILL.md text is cut from 36,443 to about 27,200 words with the same rules. Repeated statements, scaffolding ("Announce at start", red-flag and rationalization tables, stop-sign lists) and explanatory prose are removed.
+- The subagent-model block lives once, in `leo-setup`, and every other delegating skill carries a one-line pointer. The block gains one sentence: hand a fresh agent what it lacks, not context you already hold. The adapter heading becomes one `**Adapter:**` line.
+- `check.mjs` enforces the block's single home and the pointer, the adapter line in every skill that names an adapter field, descriptions of 150 characters or fewer, and SKILL.md under 20,000 bytes, since Claude Code drops the tail of a longer skill after compaction.
+- Every description is 150 characters or fewer. `leo-code-review` now says three lenses, and `leo-executing-plans` says it checks each diff.
+- `leo-mode`: one Skill notes table replaces the "Under `leo-mode`" notes that lived in 14 skills. Tiers are the gauntlet's. `standing.md` holds only rules the user stated. The final reply inlines only rulings whose cost if wrong matters.
+- `leo-trust-but-verify` is the one home of the verdict and the `verify` call; other skills link to it. "Done" for behavior means driven through the verify skill or `leo-live-check`.
+- `leo-gauntlet`: the evidence ladder and the four buckets are gone. The verifier's bar is one sentence, and severities and statuses are unchanged.
+- `leo-code-review` standalone runs its three lenses itself, or in forks for a large diff, instead of a fresh subagent per lens.
+- `leo-brainstorming` asks only when the answer changes what gets built, and states the rest as a proposal the user can correct.
+- `leo-verification-skill`: "ready" means usable from an empty data dir; each feature is driven three times before handover; a missing seed fails the journey; a stand-in target lists what stays unverified.
+- `leo-tdd` holds the flaky-test rule: never skip, sleep or retry a flaky test until it passes; find the root cause, or delete the test and say why.
+- `leo-simplify` gains Repeated work and Wrong altitude rows, and runs the scoped check once after applying its simplifications.
+- Small rules: a recurring finding is fixed at its source (`leo-gauntlet`, `leo-receiving-review`); the PR template gains "How to revert" (`leo-writing`); a handoff starts with the date and time and treats every claim as possibly stale (`leo-handoff`); grilling words each question so "yes" accepts the recommendation, and counts as done only when every fact was looked up; a superseded ADR is replaced and deleted, with no Status line (`leo-domain-modeling`); a forced red proves its mutation landed (`leo-diagnosing-bugs`).
+- `leo-untangle-codebase`'s decision-log example moves to `DECISION-LOG-EXAMPLE.md`.
+
+### Fixed
+
+- `leo-finishing-branch`: PR creation and push logging can be repeated safely. It checks for an open PR on the branch before creating one, and reports a push only after the forge confirms it. The PR carries `Verified: gauntlet <tree> PROVEN` or `Verified: none`.
+
 ## [0.8.0] - 2026-12-10
 
 ### Changed
