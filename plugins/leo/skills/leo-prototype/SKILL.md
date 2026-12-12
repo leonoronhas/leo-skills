@@ -9,7 +9,7 @@ description: Build a throwaway prototype to answer one design question: a state 
 
 **Adapter:** read `.agents/leo.md` first; if it is missing, run `leo-setup`.
 
-A prototype is **throwaway code that answers a question**. The question decides the shape.
+A prototype is throwaway code that answers a question, and the question decides the shape.
 
 ## Pick a branch
 
@@ -20,9 +20,9 @@ If the question is ambiguous and the user is unreachable, default by surrounding
 
 ## Rules
 
-1. **Throwaway from the first line, named as such.** `*.prototype.tsx`, `prototype-*.html`, or a route containing `prototype`. Sit it next to the module or page it explores.
+1. **Throwaway from the first line, named as such**: `*.prototype.tsx`, `prototype-*.html`, or a route containing `prototype`, next to the module or page it explores.
 2. **Trivial to run.** UI: the `dev` command from `.agents/leo.md` for the relevant app, one of the repo's app entry points. Logic: double-click the HTML file.
-3. **No persistence, no real money, no real sends.** In-memory state only. Never a database write, or a call to or send through any outbound send or payment vendor listed in `vendors`; the test-vs-live selection does not protect a prototype.
+3. **No persistence, no real money, no real sends.** In-memory state only. Never write to a database, or call or send through any outbound send or payment vendor listed in `vendors`; the test-vs-live selection does not protect a prototype.
 4. **Skip the polish.** No tests, no error handling beyond runnable, no abstractions. `leo-tdd` and the repo's rules (`rules-files`) resume the moment the answer becomes real code.
 5. **Surface the state** after every action or variant switch.
-6. **Capture, then delete.** Fold the validated decision into real code through `leo-tdd`. Commit the prototype itself to a `prototype/<slug>` branch off the current branch and link it from the issue in `tracker`; the `base-branch` receives only the decision. A prototype file in a PR against the `base-branch` is a review blocker.
+6. **Capture, then delete.** Fold the validated decision into real code through `leo-tdd`. Commit the prototype to a `prototype/<slug>` branch off the current branch and link it from the issue in `tracker`; the `base-branch` receives only the decision. A prototype file in a PR against the `base-branch` is a review blocker.
