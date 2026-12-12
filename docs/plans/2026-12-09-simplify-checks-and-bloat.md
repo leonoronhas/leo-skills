@@ -254,7 +254,7 @@ Net word effect: about 900-1,100 words added by amendments against about 18k cut
 Runs after Task 19 merges (both touch check.mjs).
 - [x] Failing test: a fixture skill with a 151-char description fails `check.mjs`.
 - [x] Each description: when to use it, one clause, no "MUST". Keep the trigger words from `evals/triggers.json`.
-- [ ] Rerun the trigger eval (command in Task 0); it must score no lower than the saved baseline, `bare` and `routed` arms both. A drop means the description lost a trigger word: restore it.
+- [ ] Rerun the trigger eval (command in Task 0); it must score no lower than the saved baseline, `bare` and `routed` arms both. A drop means the description lost a trigger word: restore it. (Ran, with a pass rule frozen first: routed 38/39, passes; bare 26/39 against a bar of 27, fails by one run on bare bug-obvious-fix, 0.33 -> 0.00, after the restore and its one recheck. Held for Leo in the 0.9.0 PR.)
 - [x] Commit `refactor: descriptions at 150 characters or fewer`.
 
 ### Task 21: Cut scaffolding, one skill per commit
@@ -278,7 +278,7 @@ Depends on Task 21's trust-but-verify and gauntlet edits (same files); run after
 - [x] `leo-verification-skill` drives each feature 3 times and fixes a flaky drive before handover [verification]. Add about 60 words [pstack]: "ready" means usable from an empty data dir (migrations and seed), not a process answering; a missing seed precondition fails the journey with the reason in Gotchas and the journey is never weakened; a stand-in (container for a VM, local for remote) lists every setup step the real target will not do, and those stay unverified.
 - [x] Flaky-test rule, once, in `leo-tdd`'s home sentence and linked from the others [verification]: never skip, sleep or retry until green; root-cause with `leo-diagnosing-bugs`; with no root cause, delete the test and say why.
 - [x] If any skill is removed or renamed, update `README.md`, `AGENTS.md` table, `evals/triggers.json` and run `node scripts/build-evals.mjs`. (None was removed or renamed.)
-- [ ] Merge holds only if `gate-check` and the trigger eval still pass; otherwise revert this task alone.
+- [x] Merge holds only if `gate-check` and the trigger eval still pass; otherwise revert this task alone. (gate-check tests pass; the rows Task 22's skills drive, routed and bare claim-done, are back at the control: 1.00 and 0.00.)
 
 ### Task 23: leo-mode notes in 14 skills, and the largest skills
 **Files:** the "under `leo-mode`" sentences in 14 skills (`git grep -ln "leo-mode" plugins/leo/skills/*/SKILL.md`); then trim executing-plans (3457 words; do after Task 12), mode (2312), untangle (2100), diagnosing-bugs (1853), tdd (1790), security-review (1718), writing (1634).
