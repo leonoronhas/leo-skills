@@ -24,7 +24,7 @@ One finding per row, all fields required:
 | Field | Value |
 |---|---|
 | Location | `file:line` of the offending line in the head revision |
-| Severity | `blocker` (breaks behavior, data, or security), `high` (likely defect or clear rule violation), `medium` (real but bounded), `low` (minor, safe to defer) |
+| Severity | `blocker` (breaks behavior, data, or security), `high` (likely defect or clear rule violation), `medium` (real but bounded: in some case a user sees a wrong result, data ends up wrong, or a failure or outage is mishandled), `low` (no wrong behavior: wording, style, a missing test) |
 | Confidence | integer 0-100 |
 | Basis | Bugs lens: `bugs`. Standards lens: rule ID or `rules-files` heading. Spec lens: the quoted issue line, or `out of scope` |
 | Failure scenario | One line: what goes wrong, for whom, when |

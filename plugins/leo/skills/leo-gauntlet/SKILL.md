@@ -62,7 +62,7 @@ At most 3 reviewers run, in parallel on the same diff, and none runs builds, tes
 
 - Findings carry severity `blocker`, `high`, `medium` or `low`; map any other scale onto these.
 - A `high` or `blocker` finding gets a verifier from another vendor than its reviewer (`other-vendor`, or `strong` when the reviewer is `other-vendor`). It rules `confirmed`, `refuted` or `can't tell` with evidence; both rulings need the failure walked step by step to where it does or does not reach, and refuting a security or correctness finding needs a script or test run against the real code. You decide `can't tell`.
-- You confirm or dismiss each `medium` finding yourself by reading the code, with the reason in the report. `low` findings are reported, not verified or auto-fixed.
+- You confirm or dismiss each `medium` finding yourself by reading the code. Dismiss it only when the code shows the failure cannot happen, and cite where; "rare", "bounded" or "unmeasured" is no reason. Never lower a finding's severity: confirm it or dismiss it. A confirmed `medium` is fixed. `low` findings are reported, not verified or auto-fixed.
 - Dismiss "what if X is null" unless a caller can pass null, and "I would have done it differently". Scrutinize a lone model's security or correctness finding before dismissing it.
 
 **Tests, by you.** When the diff adds or changes tests, or changes tested code, prove each new or changed test fails on the base and passes on the head: `leo-mode`'s `scripts/base-head --expect-fix --with <test file> <base-branch> -- <test command>`, narrowed to the changed test files. A new test that also passes on the base proves nothing about the change: report it, unless it pins behavior the change leaves alone.
