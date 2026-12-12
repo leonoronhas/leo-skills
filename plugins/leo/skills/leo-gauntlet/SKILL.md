@@ -86,7 +86,7 @@ After stages 1-3:
 4. Re-review only the round's fix diff, by the lane that raised the finding, with the earlier findings as a list it does not repeat. Tests: `test` scoped to the touched package, plus `typecheck-changed` when set. Each round spawns a fresh reviewer; resuming one waits for plan Task 27's cache numbers, since a resumed agent can drop directives.
 5. At most 2 rounds; findings still open go in the report.
 
-Then stage 4, once, on the final tree. A failure is fixed (a round) and stage 4 runs again; a second failure fails the result. Never commit, push or stage; list every edit.
+Then stage 4, once, on the final tree; it does not run between rounds. A failure is fixed (a round) and stage 4 runs again; a second failure fails the result. Never commit, push or stage; list every edit.
 
 ## Report
 

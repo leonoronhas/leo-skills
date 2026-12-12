@@ -2,6 +2,15 @@
 
 Every change to `plugins/` bumps the version in `plugins/leo/.claude-plugin/plugin.json` and adds an entry here, newest first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/). Before 1.0.0, a minor bump may remove or rename skills.
 
+## [0.9.1] - 2026-12-12
+
+### Fixed
+
+- `check.mjs` counts a description's full text when it is written as a YAML block (`>`, `|`) or continues on indented lines. Before, it read only the first line, so a long block description passed.
+- Trigger words the 0.9.0 cuts dropped are back: `leo-diagnosing-bugs` is the first step for any bug, `leo-tdd` names creating or editing a test file, a call-site sweep and a diagnosed bug, and `leo-trust-but-verify` names all three verdicts.
+- `leo-finishing-branch` replaces a reused PR's description, so its verdict and `Verified:` line match the pushed tree.
+- `leo-gauntlet` says again that stage 4 does not run between fix rounds, and the implementer prompt points to the Dispatch section for the model.
+
 ## [0.9.0] - 2026-12-11
 
 ### Changed
