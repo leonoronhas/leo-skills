@@ -7,9 +7,7 @@ description: Review pull requests in CI against repository standards, written po
 
 **Original.**
 
-## Before you start
-
-Read `.agents/leo.md` first. If it does not exist, run `leo-setup`, then continue.
+**Adapter:** read `.agents/leo.md` if it exists.
 
 In CI, `.codex-review/context.md` exists and the sandbox is read-only: never run `leo-setup` there. If the adapter is missing, read `AGENTS.md` (or `CLAUDE.md`) from the base commit instead and skip steps that need adapter fields.
 

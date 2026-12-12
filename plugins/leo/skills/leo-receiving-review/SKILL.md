@@ -7,9 +7,7 @@ description: Use when receiving code review feedback, before implementing sugges
 
 **Adapted from:** Superpowers `receiving-code-review` (MIT, https://github.com/obra/superpowers).
 
-## Before you start
-
-Read `.agents/leo.md` first. If it does not exist, run `leo-setup`, then continue.
+**Adapter:** read `.agents/leo.md` first; if it is missing, run `leo-setup`.
 
 ## Overview
 

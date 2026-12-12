@@ -9,9 +9,7 @@ disable-model-invocation: true
 
 **Adapted from:** MattPocock `handoff` (MIT, https://github.com/mattpocock/skills) and pstack `pause-safely` and `session-pickup` (MIT, https://github.com/backnotprop/pstack).
 
-## Before you start
-
-Read `.agents/leo.md` first. If it does not exist, run `leo-setup`, then continue.
+**Adapter:** read `.agents/leo.md` first; if it is missing, run `leo-setup`.
 
 Write a handoff document summarising the current conversation so a fresh agent can continue the work. Save it to `<plans>/handoff-<YYYY-MM-DD>.md`, where `<plans>` is the `plans` path from `.agents/leo.md` and the date is today's. If that file exists, add a numeric suffix (`-2`, `-3`) instead of overwriting it.
 

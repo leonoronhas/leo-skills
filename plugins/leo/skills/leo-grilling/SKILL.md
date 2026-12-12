@@ -7,9 +7,7 @@ description: Grill the user relentlessly about a plan, decision, or idea. Use wh
 
 **Adapted from:** Superpowers `grilling` (MIT, https://github.com/obra/superpowers) and MattPocock `grilling` (MIT, https://github.com/mattpocock/skills).
 
-## Before you start
-
-Read `.agents/leo.md` first. If it does not exist, run `leo-setup`, then continue.
+**Adapter:** read `.agents/leo.md` first; if it is missing, run `leo-setup`.
 
 ## Overview
 
@@ -34,9 +32,7 @@ interview.
 
 **Under `leo-mode`.** Nobody is waiting to answer, so grill the spec yourself or through an `other-vendor` subagent. Answer each question from the repo first. A question only the user can answer, about product, preference, or a `Risk areas` entry, goes to `gates.md` with your recommended answer as the default. Every other unresolved point becomes a logged ruling. The output format below is unchanged.
 
-<!-- leo:subagent-model -->
-**Subagent model.** Do the work yourself by default. Delegate when it pays: independent pieces that can run in parallel, a wide search or long read whose details you will not need again, or a run whose output would flood your context. Keep small work inline: one-file edits, git and gh commands, reading a diff, posting a comment. A delegated agent gets a whole coherent piece (build, check, report), not one step, because each fresh agent pays to rebuild context. Finished work still gets one independent check: the gauntlet's review and final verify. A delegated agent uses `subagent-model` from `.agents/leo.md` when it is set; otherwise one tier below your own model in the same vendor family, or your own model when you are on the smallest tier or cannot name it.
-<!-- /leo:subagent-model -->
+**Subagent model:** see `leo-setup` (Subagent model).
 
 Follow each answer where it leads before moving on. Resolve one branch of the decision tree at
 a time rather than sweeping all four rounds.

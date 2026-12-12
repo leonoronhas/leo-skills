@@ -7,9 +7,7 @@ description: Resolve an in-progress git merge or rebase conflict. Use when `git 
 
 **Adapted from:** MattPocock `resolving-merge-conflicts` (MIT, https://github.com/mattpocock/skills).
 
-## Before you start
-
-Read `.agents/leo.md` first. If it does not exist, run `leo-setup`, then continue.
+**Adapter:** read `.agents/leo.md` first; if it is missing, run `leo-setup`.
 
 1. **See the current state.** `git status`, `git log --oneline -15 --left-right HEAD...<other>`, and every conflicting file. Name which branch is "ours" and which is "theirs" before touching a hunk; a rebase swaps them.
 

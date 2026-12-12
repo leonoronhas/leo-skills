@@ -7,9 +7,7 @@ description: Use before writing or changing any source code, and before creating
 
 **Adapted from:** Superpowers `test-driven-development` (MIT, https://github.com/obra/superpowers) + MattPocock `tdd` (MIT, https://github.com/mattpocock/skills).
 
-## Before you start
-
-Read `.agents/leo.md` first. If it does not exist, run `leo-setup`, then continue.
+**Adapter:** read `.agents/leo.md` first; if it is missing, run `leo-setup`.
 
 A bug fix starts with `leo-diagnosing-bugs`; come here for its fix and regression test.
 

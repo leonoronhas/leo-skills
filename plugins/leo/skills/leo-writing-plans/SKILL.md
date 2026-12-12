@@ -7,9 +7,7 @@ description: Use when you have a spec or requirements for a multi-step task, bef
 
 **Adapted from:** Superpowers `writing-plans` (MIT, https://github.com/obra/superpowers).
 
-## Before you start
-
-Read `.agents/leo.md` first. If it does not exist, run `leo-setup`, then continue.
+**Adapter:** read `.agents/leo.md` first; if it is missing, run `leo-setup`.
 
 ## Overview
 
@@ -150,8 +148,6 @@ If you find issues, fix them inline. No need to re-review — just fix and move 
 
 After saving the plan, continue only after the user approves the plan or has already asked for execution. Under `leo-mode`, the run is the request for execution: continue. Then hand the saved plan to `leo-executing-plans`.
 
-<!-- leo:subagent-model -->
-**Subagent model.** Do the work yourself by default. Delegate when it pays: independent pieces that can run in parallel, a wide search or long read whose details you will not need again, or a run whose output would flood your context. Keep small work inline: one-file edits, git and gh commands, reading a diff, posting a comment. A delegated agent gets a whole coherent piece (build, check, report), not one step, because each fresh agent pays to rebuild context. Finished work still gets one independent check: the gauntlet's review and final verify. A delegated agent uses `subagent-model` from `.agents/leo.md` when it is set; otherwise one tier below your own model in the same vendor family, or your own model when you are on the smallest tier or cannot name it.
-<!-- /leo:subagent-model -->
+**Subagent model:** see `leo-setup` (Subagent model).
 
 A plan with a single task may be executed in the main thread; still invoke `leo-tdd` first.

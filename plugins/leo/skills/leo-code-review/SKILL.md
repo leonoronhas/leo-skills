@@ -7,9 +7,7 @@ description: Reviews the branch diff on two axes, repo standards and the origina
 
 **Original.**
 
-## Before you start
-
-Read `.agents/leo.md` first. If it does not exist, run `leo-setup`, then continue.
+**Adapter:** read `.agents/leo.md` first; if it is missing, run `leo-setup`.
 
 ## Standards
 
@@ -73,9 +71,7 @@ When a repo rule and a general smell disagree, the repo rule wins. Skip anything
 
 **As a gauntlet lane.** When `leo-gauntlet` runs this skill as its Code lane, run all three lenses yourself, in one pass. Spawn no subagents.
 
-<!-- leo:subagent-model -->
-**Subagent model.** Do the work yourself by default. Delegate when it pays: independent pieces that can run in parallel, a wide search or long read whose details you will not need again, or a run whose output would flood your context. Keep small work inline: one-file edits, git and gh commands, reading a diff, posting a comment. A delegated agent gets a whole coherent piece (build, check, report), not one step, because each fresh agent pays to rebuild context. Finished work still gets one independent check: the gauntlet's review and final verify. A delegated agent uses `subagent-model` from `.agents/leo.md` when it is set; otherwise one tier below your own model in the same vendor family, or your own model when you are on the smallest tier or cannot name it.
-<!-- /leo:subagent-model -->
+**Subagent model:** see `leo-setup` (Subagent model).
 
 Spawn them at once. Hand each the full diff, the untracked files, the commit list, and its inputs below. Each returns findings in the format above.
 

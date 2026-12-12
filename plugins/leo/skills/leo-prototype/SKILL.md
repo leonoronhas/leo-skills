@@ -7,9 +7,7 @@ description: Build a throwaway prototype to answer one design question. Use when
 
 **Adapted from:** MattPocock `prototype` (MIT, https://github.com/mattpocock/skills); `LOGIC.md` and `UI.md` vendored, with `main` replaced by "the base branch".
 
-## Before you start
-
-Read `.agents/leo.md` first. If it does not exist, run `leo-setup`, then continue.
+**Adapter:** read `.agents/leo.md` first; if it is missing, run `leo-setup`.
 
 A prototype is **throwaway code that answers a question**. The question decides the shape.
 
