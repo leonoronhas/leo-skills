@@ -9,36 +9,33 @@ description: Use for "how does X work", "why is Y built this way", or before cha
 
 **Adapter:** read `.agents/leo.md` first; if it is missing, run `leo-setup`.
 
-Answer at the level of a senior engineer onboarding onto the subsystem: enough to build a working mental model, not annotated source. `how` questions ask what the code does. `why` questions ask what forces gave it this shape. Most real questions need both.
-
-If the target is vague, state your interpretation in one line and proceed. The user can redirect.
+Answer as a senior engineer onboarding someone onto the subsystem: enough for a working mental model, not annotated source. `how` asks what the code does; `why` asks what forces gave it this shape. Most questions need both. If the target is vague, state your interpretation in one line and proceed.
 
 **Subagent model:** see `leo-setup` (Subagent model).
 
 ## 1. Size the question
 
-- **Simple**: one module, one function, one narrow question. Explore and explain yourself, in one pass.
-- **Complex**: a subsystem across files or services, a cross-cutting feature, an architecture overview. Split it into 2 to 4 angles, each a distinct slice, and spawn one read-only explorer subagent per angle in one message. Each returns entry points, the flow it traced with `file:line`, and open questions. You write the explanation from their findings.
+- **Simple** (one module, function, or narrow question): explore and explain yourself, in one pass.
+- **Complex** (a subsystem across files or services, a cross-cutting feature, an architecture overview): split it into 2 to 4 distinct angles and spawn one read-only explorer subagent per angle in one message. Each returns entry points, the flow it traced with `file:line`, and open questions. You write the explanation from their findings.
 
 When in doubt, take the simple path.
 
 ## 2. Anchor in code
 
-Before explaining, pin the target down:
+Pin down the files, line ranges, and key symbols. For a why question, also gather:
 
-- The files, line ranges, and key symbols.
-- For a why question, the history: `git blame -L <start>,<end> <file>`, `git log --follow -- <file>`, and the PR numbers in merge subjects.
-- PR bodies and review discussion through the forge CLI when one is available.
-- When `tracker` is set, the issues linked from those PRs or matching `id-pattern`.
-- Records in `adr-dir` and terms in `domain-terms` that cover the area.
+- History: `git blame -L <start>,<end> <file>`, `git log --follow -- <file>`, and PR numbers in merge subjects.
+- PR bodies and review discussion through the forge CLI, when available.
+- When `tracker` is set, issues linked from those PRs or matching `id-pattern`.
+- Records in `adr-dir` and terms in `domain-terms` covering the area.
 
 ## 3. Label every claim
 
 - **Found**: you read it in code, a commit, a PR, an issue, or an ADR. Cite it.
-- **Inferred**: it follows from what you found. Say what it follows from.
-- **Unknown**: nothing you found settles it. Say so, and name where the answer would live.
+- **Inferred**: it follows from what you found. Say what from.
+- **Unknown**: nothing you found settles it. Say so and name where the answer would live.
 
-A search that finds nothing is still an answer: report it. Never invent a caller, an API, a PR, or a motive.
+A search that finds nothing is still an answer: report it. Never invent a caller, API, PR, or motive.
 
 ## Output
 
