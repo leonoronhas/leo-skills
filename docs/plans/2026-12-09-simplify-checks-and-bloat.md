@@ -314,7 +314,7 @@ Parallel with: Tasks 21-23 where files are disjoint; gauntlet, finishing-branch,
 **Files:** `README.md:83` (verifiers run at `high` or above; one combined review lane plus path-triggered security and performance; Tests run by the orchestrator), `README.md` skill table if skills changed, `plugin.json`, `CHANGELOG.md`.
 Depends on Tasks 19-25.
 - [ ] `wc -w plugins/leo/skills/*/SKILL.md | tail -1` is about 15000 (acceptable range 13000-17000; below 13000 check for lost rules). (Not met: 27,223, from 36,443. The plan's 18k cut was sized against 33.4k; the cuts kept every rule, and the per-skill passes stopped where only rules, held checklists and templates remained. Open item in the 0.9.0 PR.)
-- [ ] Check command, version-check, PR.
+- [x] Check command, version-check, PR.
 
 ---
 
