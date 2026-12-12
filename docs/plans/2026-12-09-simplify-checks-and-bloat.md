@@ -11,7 +11,7 @@
 **Check command (every task, before commit):**
 `node scripts/check.mjs && node --test 'tests/*.test.mjs' 'ci/pr-review/*.test.mjs' && shellcheck install.sh plugins/leo/skills/*/scripts/*`
 
-**Sources (checked 2026-12-09):** five claude.dev articles (verification, Nov 16 2026; code review, Oct 15 2026; multi-agent, Nov 9 2026; agent automations, Oct 8 2026; prompt caching, Apr 30 2026) and the upstreams leo-skills adapted: obra/superpowers v7.0.0-7.0.2, mattpocock/skills, cursor/plugins pstack v0.15.51 (backnotprop/pstack mirror), caldoai/skills (unchanged), and Claude Code /simplify. Items from them carry tags `[verification] [code-review] [multi-agent] [automations] [caching] [superpowers] [pocock] [pstack] [simplify]`.
+**Sources (checked 2026-12-09):** six claude.dev articles (verification, Nov 16 2026; code review, Oct 15 2026; multi-agent, Nov 9 2026; agent automations, Oct 8 2026; prompt caching, Apr 30 2026; added 2026-12-11: our PRs doubled every 45 days, Dec 8 2026) and the upstreams leo-skills adapted: obra/superpowers v7.0.0-7.0.2, mattpocock/skills, cursor/plugins pstack v0.15.51 (backnotprop/pstack mirror), caldoai/skills (unchanged), and Claude Code /simplify. Items from them carry tags `[verification] [code-review] [multi-agent] [automations] [caching] [superpowers] [pocock] [pstack] [simplify] [outcomes]`.
 
 **Rules for the whole plan:** each phase bumps `plugins/leo/.claude-plugin/plugin.json` and adds a top `CHANGELOG.md` entry (AGENTS.md: behavior changes are a minor bump, so 0.7.0, 0.8.0, 0.9.0; Phase 3 also changes `check.mjs` rules, so 0.9.0). Run `node scripts/version-check.mjs origin/main` before each PR. Tests for scripts are written first and seen red. Scripts must run on macOS and Linux: no `flock`, no GNU-only flags (neither `flock` nor `shellcheck` is guaranteed on a Mac).
 
@@ -124,7 +124,7 @@ Depends on Tasks 1-6.
 
 ## Phase 2: Fan-out (release 0.8.0)
 
-New tasks carry a source tag and a one-clause why. Tags: [verification] [code-review] [multi-agent] [automations] [caching] [superpowers] [pocock] [pstack] [simplify] (see Sources). Gate fixes (Tasks 8, 9) and the recall eval (Task 10) land before the lane merge in Task 13. New tests go in new files named in each task, so Tasks 8, 9 and 11 do not collide on `tests/scripts.test.mjs`.
+New tasks carry a source tag and a one-clause why. Tags: [verification] [code-review] [multi-agent] [automations] [caching] [superpowers] [pocock] [pstack] [simplify] [outcomes] (see Sources). Gate fixes (Tasks 8, 9) and the recall eval (Task 10) land before the lane merge in Task 13. New tests go in new files named in each task, so Tasks 8, 9 and 11 do not collide on `tests/scripts.test.mjs`.
 
 ### Task 8: gate-check counts any status starting with "open"
 [verification] Today `open (note)` passes silently (seen 2026-12-09 on a real report).
@@ -327,13 +327,33 @@ Needs a DigiKnock branch ready for the gauntlet (`/Users/leosantos/Git/digiknock
 - [ ] Single-command numbers only: `/usr/bin/time -l pnpm typecheck 2>&1 | grep "maximum resident"` for one full typecheck and for one `typecheck-changed`.
 - [ ] Concurrency: start two sessions' `heavy-lock pnpm typecheck` at once; confirm via `ps` that only one `tsc` tree runs at a time.
 - [ ] Tokens and cache [caching]: record per-run input, cache-write and cache-read tokens, subagents included, old and new. Confirm what `subagent_tokens` counts (2026-12-09: one-tool-call subagents reported 110k+). These numbers decide the resume rule in Tasks 13 and 14 and the brief-order edit in Task 23.
+- [ ] Delivery cost [outcomes]: per PR, the fix rounds (from the gauntlet reports) and wall time from the first gauntlet run to `result: pass`, old and new. Evidence that one combined reviewer and the small path did not slow work.
 - [ ] Put the numbers in the PR description of the last phase.
 
 ### Task 28: Eval after
 - [ ] Rerun the trigger eval and `/doctor prompt-audit` on the final release; compare with the Task 0 outputs: trigger pass rate not lower on either arm; prompt-audit finding count lower; word totals from Task 0 vs now. Controls as in Task 10 (frozen threshold, unmodified control arm, leave-one-out for multi-part edits, gaps inside noise are inconclusive) [pstack].
 - [ ] Rerun the Task 10 recall eval on the final release; recall not below the frozen threshold.
 - [ ] Add one frozen small case that takes the gauntlet's inline small path (about 50 changed lines or fewer, no `Risk areas` entry, `security-paths` glob, migration, `.agents/` or agent-instruction file), frozen before any run, and score it in both arms. In Phase 2 no frozen small case qualified, so the small path's recall is unmeasured. Also rerun the main-set AFTER arm that Phase 2 skipped on the usage limit.
+- [ ] Held-out split [outcomes]: before this rerun, split the frozen cases into a dev half and a held-out half (freeze the split first). Lane prompts are tuned only against dev; report Task 28 recall on held-out. Add cases mined from outcomes, not from review comments: DigiKnock `git revert` commits, and fix-forward commits whose fix touched the lines the earlier commit added. Freeze them before any run.
+- [ ] Small-path precision [outcomes]: score the small-path rule on past diffs as false-small (took the inline path, needed full review) and false-large. Add no more conditions to it; if the 50-line cap changes no decision, drop it.
 - [ ] If trigger pass rate drops, find the skill by failing row in `plugins/leo/evals/results/` and restore its trigger words (Task 20) or its removed rule (Tasks 21-23) before releasing.
+
+### Task 29: Outcome counter [outcomes]
+A count of what broke after merge, so a green gauntlet can be checked against results.
+- [ ] Write a failing test first (fixture repo with a revert and a fix-forward), then `plugins/leo/skills/leo-untangle-codebase/scripts/outcomes <base-branch> [N]`: over the last N merges (default 50) it prints merges, reverts (`This reverts commit`), and fix-forwards (a commit within 7 days that touches lines an earlier merge added and whose subject starts with `fix`), each as a count and per 100 merges. Read-only; no network.
+- [ ] Call it from `leo-untangle-codebase list` and record its numbers as the Task 28 baseline.
+
+### Task 30: Small skill edits from the outcomes article [outcomes]
+- [ ] `leo-code-review`: a finding that repeats across files is one finding naming the pattern, with every location listed inside it, not one finding per instance (replaces "report every other instance" as separate findings).
+- [ ] `leo-mode`: when a check is red on the base branch, the first worker to find it logs a gate and owns the fix on its own branch; the other workers wait for it to land and update, and do not fix it themselves.
+- [ ] Optional, `leo-grilling`: when a change touches a `Risk areas` entry only through a wide shared path, ask whether the boundary can move so the risky part is smaller.
+- [ ] Words: these edits add no more than they replace; `check.mjs` passes.
+
+### Follow-ups from the PR 17 review (release 0.9.1)
+- [x] `check.mjs` counts a description's full text when it is a YAML block (`>`, `|`) or continues on indented lines; it read only the first line, so a long block description passed.
+- [x] Trigger words restored: `leo-diagnosing-bugs` (the first step for any bug), `leo-tdd` (creating or editing a test file, call-site sweep, a diagnosed bug), `leo-trust-but-verify` (CAN'T PROVE back in the verdict).
+- [ ] Trigger eval on 0.9.1 against the Task 20 bars (bare 27, routed 38).
+- [x] Dangling "Model Selection" reference, PR reuse refreshes its description, gauntlet stage 4 does not run between rounds.
 
 ---
 
@@ -343,13 +363,16 @@ Needs a DigiKnock branch ready for the gauntlet (`/Users/leosantos/Git/digiknock
 - Phase 1 (done): Task 1 alone; then Tasks 2-6 in parallel; then Task 7.
 - Phase 2: Tasks 8, 9, 10, 11 in parallel (disjoint files, new test files); then Tasks 12, 13, 14 in parallel (Task 12 after 11; Task 13 after 8, 9, 10); then Tasks 15 and 16 (after 12 and 14); Task 17 any time on its own PR; then Task 18.
 - Phase 3: Task 19, then Task 20; Task 21 (per-skill commits in parallel) alongside Task 20 except where they share a file; Task 22 after 21; Task 23's size trims after Tasks 12 and 22; Task 24 after 22; Task 25 after 21-24; Task 26 last.
-- Phase 4: Tasks 27 and 28 after each release (Task 27 after Phase 2 at the earliest, once more at the end; Tasks 13, 14 and 23 read its token numbers).
+- Phase 4: Tasks 29 and 30 first (29 gives Task 28 its baseline; 30 is skill text that Task 28 then measures); Tasks 27 and 28 after each release (Task 27 after Phase 2 at the earliest, once more at the end; Tasks 13, 14 and 23 read its token numbers).
 - Same-file collisions to avoid: `leo-gauntlet/SKILL.md` (Tasks 5, 13, 21, 22, 25), `leo-executing-plans/SKILL.md` (Tasks 5, 11, 12, 15, 22, 23), `leo-trust-but-verify/SKILL.md` (21, 22), `scripts/check.mjs` (19, 20), `leo-mode/SKILL.md` (5, 14, 15, 16, 23), `leo-setup/SKILL.md` (5, 13, 16, 19), `leo-finishing-branch/SKILL.md` (5, 22, 24, 25), `leo-diagnosing-bugs/SKILL.md` (21, 25), `leo-grilling/SKILL.md` (21, 25), `tests/scripts.test.mjs` (12 if review-package tests go, 13 only if lanes change), `tests/check.test.mjs` (19, 20). Phases land in order, so these only collide inside a phase; follow the order above.
 - Every writer uses its own git worktree and removes it and its branch after merge.
 
 ---
 
 ## Left out (considered, not adopted)
+
+- [outcomes] Zero or one human review for most changes: it rests on monitors and canaries this suite does not have, and `leo-finishing-branch` keeps the human push and merge.
+- [outcomes] Approval policies, federated per-directory rules and break-glass classifiers: for teams and monorepos; revisit if one adapter ever serves several owners.
 
 - CI independent verifier panel: cost.
 - Property and differential test guidance: low value.
