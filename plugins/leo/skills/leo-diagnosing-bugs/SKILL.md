@@ -1,6 +1,6 @@
 ---
 name: leo-diagnosing-bugs
-description: Use before reading or editing any code for a bug, regression, error, crash, failing test, or broken behavior, even when the fix looks obvious.
+description: First step for any bug, regression, error, crash, failing test or broken behavior, before reading or editing code, even when the fix looks obvious.
 ---
 
 # Diagnosing Bugs
