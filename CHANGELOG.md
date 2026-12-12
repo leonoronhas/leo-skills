@@ -2,6 +2,12 @@
 
 Every change to `plugins/` bumps the version in `plugins/leo/.claude-plugin/plugin.json` and adds an entry here, newest first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/). Before 1.0.0, a minor bump may remove or rename skills.
 
+## [0.11.0] - 2026-12-12
+
+### Changed
+
+- `leo-gauntlet`: a blank `security-paths` no longer rules out the small path. Security still covers every diff; for a small one it is the inline pass's `leo-security-review` checklist, which now adds `leo-performance-review`'s when the Performance lane would run. To send small edits to some paths through the full Security lane, list those paths in `security-paths`. Over DigiKnock's last 50 merges, 9 would take the small path and none of them was fixed forward later. The 50-line cap changes 16 of those decisions, so it stays.
+
 ## [0.10.1] - 2026-12-12
 
 ### Fixed
