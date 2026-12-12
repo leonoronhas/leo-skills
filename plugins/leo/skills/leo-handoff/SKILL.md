@@ -13,6 +13,7 @@ disable-model-invocation: true
 
 Write a handoff document summarising the conversation so a fresh agent can continue. Save it to `<plans>/handoff-<YYYY-MM-DD>.md`, where `<plans>` is the `plans` path from `.agents/leo.md` and the date is today's; if that file exists, add a numeric suffix (`-2`, `-3`) rather than overwrite it.
 
+- Start with the date and time. Every claim in it may be stale: the next agent re-checks branches, PRs and issues before acting on them.
 - Include a "suggested skills" section naming the skills the next agent should call the Skill tool for.
 - Reference specs, plans, ADRs, issues, commits, and diffs by path or URL instead of duplicating them.
 - Redact sensitive information such as API keys, passwords, and personally identifiable information.

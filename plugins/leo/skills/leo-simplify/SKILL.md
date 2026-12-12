@@ -37,15 +37,16 @@ Simplify code while preserving exact behavior: clarity changes only. If a functi
 | **Data clumps** | `(accountId, userId, role)` everywhere | `RequestContext` object (internal code only; a public signature stays identical) |
 | **Speculative generality** | `interface Config { retry?: ..., timeout?: ..., ... }` | Remove unused options; add when needed |
 | **Duplicate logic** | Same validation in 3 places | Extract to `validateInput()` |
+| **Repeated work** | The same file read, query run or value recomputed in a loop | Do it once and reuse the result |
+| **Wrong altitude** | The same fix applied at each caller | Fix it once, at the shared helper or the source |
 | **Restating comment** | A comment that changes only when the code beside it changes | Remove it. Keep comments that state what the code cannot show: a rule and who decided it, a fact about another system, what old data looks like, what a caller must not do, why something that looks wrong is right |
 
 ## Process
 
 1. Pick a file or function with a complexity smell.
 2. Run the tests that cover it, using the `test` command from `.agents/leo.md`, to set a baseline.
-3. Apply the smallest meaningful simplification, then rerun those tests.
-4. Repeat, one simplification per cycle.
-5. After the last cycle, run the scoped check once, before reporting: the `test` and `typecheck` commands from `.agents/leo.md`, in a subagent scoped to the target's package when the runner supports scoping. In the main thread, run `test` and `typecheck-changed` when it is set, otherwise the full `typecheck`.
+3. Apply the simplifications.
+4. Run the scoped check once, before reporting: the `test` and `typecheck` commands from `.agents/leo.md`, in a subagent scoped to the target's package when the runner supports scoping. In the main thread, run `test` and `typecheck-changed` when it is set, otherwise the full `typecheck`.
 
 **Subagent model:** see `leo-setup` (Subagent model).
 

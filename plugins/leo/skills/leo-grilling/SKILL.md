@@ -21,7 +21,8 @@ The rounds below are a checklist of what to cover, not a form to paste. Grilling
 
 - **One question at a time.** Wait for the answer before the next; a pasted round gets four shallow answers instead of one real one. Resolve one branch of the decision tree at a time, following each answer where it leads.
 - **Look facts up; ask only for decisions.** If the answer is in the repo, the schema, a workflow file, or the `tracker` issue, read it. The user's time is for calls only they can make.
-- **Recommend an answer with each question.** "A or B? I'd take A, because X" gives them something to push against.
+- **Recommend an answer with each question**, worded so "yes" accepts it: "A or B? I'd take A, because X. Go with A?" gives them something to push against.
+- **Done means every fact was looked up**, not guessed; only decisions were asked.
 - **Do not act until they confirm.** Grilling ends at shared understanding, not at the last question: no code, plan, or issue until they say so.
 
 ## When to Use
