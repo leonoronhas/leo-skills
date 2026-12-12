@@ -37,7 +37,7 @@ One finding per row, all fields required:
 | Basis | Bugs lens: `bugs`. Standards lens: rule ID or `rules-files` heading. Spec lens: the quoted issue line, or `out of scope` |
 | Failure scenario | One line: what goes wrong, for whom, when |
 
-Subagents return each finding as one line in this form:
+Each finding is one line in this form:
 
 `<file>:<line> | <severity> | <confidence> | <basis> | <failure scenario>`
 
@@ -67,15 +67,11 @@ If no issue or spec is found, or the fetch fails, report the Spec lens as `unava
 
 When a repo rule and a general smell disagree, the repo rule wins. Skip anything the `lint` or `typecheck` commands already enforce.
 
-### 4. Run the lenses in parallel subagents
+### 4. Run the lenses
 
-**As a gauntlet lane.** When `leo-gauntlet` runs this skill as its Code lane, run all three lenses yourself, in one pass. Spawn no subagents.
+Run all three lenses yourself, in one pass over the diff, the untracked files and the commit list, whether standalone or as `leo-gauntlet`'s Code lane: a fresh agent would rebuild context you already hold. Only a diff too large for one pass goes to one fork per lens; a fork inherits your context, so nothing is handed over twice.
 
-**Subagent model:** see `leo-setup` (Subagent model).
-
-Spawn them at once. Hand each the full diff, the untracked files, the commit list, and its inputs below. Each returns findings in the format above.
-
-**Bugs subagent.** Inputs: the diff, and the code it touches read in full. Brief:
+**Bugs lens.** Read the code the diff touches in full.
 
 - Correctness: trace each changed function on its normal, empty, boundary and failing inputs. Report a wrong result, a missed branch, an off-by-one, or a value read before it is set.
 - Error handling: an error swallowed, a failure reported as success, a cleanup skipped on the error path.
@@ -84,7 +80,7 @@ Spawn them at once. Hand each the full diff, the untracked files, the commit lis
 - One instance means a class: search the repository for the same pattern and report every other instance.
 - Basis is the lens, `bugs`; the failure scenario names the input or path that fails.
 
-**Standards subagent.** Inputs: rules from step 3. Brief:
+**Standards lens.** Against the rules from step 3.
 
 - Report every violation of a documented rule, citing the rule ID or heading. Separate hard violations from judgment calls.
 - A second home. For each constant, limit, user-facing sentence, type, validation rule, or helper the diff adds, search the whole repository, not the diff, for an existing one. A rule that now lives in two places is a finding; give both locations. Also flag a check order or a status-to-message mapping repeated per route or per screen instead of declared once.
@@ -92,12 +88,12 @@ Spawn them at once. Hand each the full diff, the untracked files, the commit lis
 - List the rule IDs the diff exercises without violating, as one line. On a repo with a `standards-router`, a code diff that exercises none is itself a finding.
 - Apply the scope rule below.
 
-**Spec subagent.** Inputs: the issue or spec, including acceptance criteria and stated non-goals. Brief:
+**Spec lens.** Against the issue or spec, including acceptance criteria and stated non-goals.
 
 - Requirements the spec asks for that are missing or partial. Quote the spec line.
 - Requirements that look implemented but whose implementation is wrong.
 - Behavior in the diff the spec did not ask for. Basis is `out of scope`.
-- Skip this subagent entirely when step 2 found no spec.
+- Skip this lens when step 2 found no spec.
 
 ### 5. Scope rule
 
