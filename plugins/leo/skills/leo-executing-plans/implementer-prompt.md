@@ -5,7 +5,7 @@ Use this template when dispatching an implementer.
 ```
 Dispatch a subagent:
   description: "Implement Task N: [task name]"
-  model: [MODEL — REQUIRED: per SKILL.md Model Selection; an omitted model
+  model: [MODEL — REQUIRED: per SKILL.md Dispatch; an omitted model
          inherits yours]
   prompt: |
     You are implementing Task N: [task name]

@@ -223,3 +223,14 @@ test('a description over 150 characters fails, and 150 passes', () => {
     assert.ok(errors.some((e) => e.includes('leo-a/SKILL.md: description is 151 characters')), errors.join('\n'))
     assert.deepEqual(check(repo({ 'plugins/leo/skills/leo-a/SKILL.md': at(150) })), [])
 })
+
+test('a description written as a YAML block or continued line counts its full text', () => {
+    const long = 'D'.repeat(100)
+    for (const head of ['>', '|', '>-', '|-', long.slice(0, 10)]) {
+        const body = `description: ${head}\n  ${long}\n  ${long}`
+        const errors = check(repo({ 'plugins/leo/skills/leo-a/SKILL.md': SKILL.replace('description: Does A.', body) }))
+        assert.ok(errors.some((e) => /leo-a\/SKILL\.md: description is \d+ characters/.test(e)), `${head}: ${errors.join('\n')}`)
+    }
+    const short = SKILL.replace('description: Does A.', 'description: >\n  Does A.\n  Short.')
+    assert.deepEqual(check(repo({ 'plugins/leo/skills/leo-a/SKILL.md': short })), [])
+})
