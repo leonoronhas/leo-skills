@@ -7,106 +7,61 @@ description: Grill the user relentlessly about a plan, decision, or idea. Use wh
 
 **Adapted from:** Superpowers `grilling` (MIT, https://github.com/obra/superpowers) and MattPocock `grilling` (MIT, https://github.com/mattpocock/skills).
 
-## Before you start
-
-Read `.agents/leo.md` first. If it does not exist, run `leo-setup`, then continue.
+**Adapter:** read `.agents/leo.md` first; if it is missing, run `leo-setup`.
 
 ## Overview
 
-Relentless questioning to stress-test a plan, decision, or idea. Don't let weak assumptions survive.
+Relentless questioning to stress-test a plan, decision, or idea, so weak assumptions do not survive. If it cannot survive grilling, it should not ship.
 
-**Core principle:** If it can't survive grilling, it shouldn't ship.
+**Subagent model:** see `leo-setup` (Subagent model).
 
 ## How to Ask
 
-The rounds below are a checklist of what to cover, not a form to paste. Grilling is an
-interview.
+The rounds below are a checklist of what to cover, not a form to paste. Grilling is an interview.
 
-- **One question at a time.** Wait for the answer before asking the next. Pasting a whole
-  round at once is bewildering, and it gets you four shallow answers instead of one real one.
-- **Look facts up; ask only for decisions.** If the answer is in the repo, the schema, a
-  workflow file, or the issue in `tracker`, go read it. The user's time is for the calls only
-  they can make.
-- **Recommend an answer with each question.** "A or B? I'd take A, because X" beats an open
-  question — it gives them something to push against.
-- **Do not act until they confirm.** Grilling ends at shared understanding, not at the last
-  question. No code, no plan, no issue created until they say so.
-
-**Under `leo-mode`.** Nobody is waiting to answer, so grill the spec yourself or through an `other-vendor` subagent. Answer each question from the repo first. A question only the user can answer, about product, preference, or a `Risk areas` entry, goes to `gates.md` with your recommended answer as the default. Every other unresolved point becomes a logged ruling. The output format below is unchanged.
-
-<!-- leo:subagent-model -->
-**Subagent model.** Do the work yourself by default. Delegate when it pays: independent pieces that can run in parallel, a wide search or long read whose details you will not need again, or a run whose output would flood your context. Keep small work inline: one-file edits, git and gh commands, reading a diff, posting a comment. A delegated agent gets a whole coherent piece (build, check, report), not one step, because each fresh agent pays to rebuild context. Finished work still gets one independent check: the gauntlet's review and final verify. A delegated agent uses `subagent-model` from `.agents/leo.md` when it is set; otherwise one tier below your own model in the same vendor family, or your own model when you are on the smallest tier or cannot name it.
-<!-- /leo:subagent-model -->
-
-Follow each answer where it leads before moving on. Resolve one branch of the decision tree at
-a time rather than sweeping all four rounds.
+- **One question at a time.** Wait for the answer before the next; a pasted round gets four shallow answers instead of one real one. Resolve one branch of the decision tree at a time, following each answer where it leads.
+- **Look facts up; ask only for decisions.** If the answer is in the repo, the schema, a workflow file, or the `tracker` issue, read it. The user's time is for calls only they can make.
+- **Recommend an answer with each question**, worded so "yes" accepts it: "A or B? I'd take A, because X. Go with A?" gives them something to push against.
+- **Done means every fact was looked up**, not guessed; only decisions were asked.
+- **Do not act until they confirm.** Grilling ends at shared understanding, not at the last question: no code, plan, or issue until they say so.
 
 ## When to Use
 
-- Before committing to a significant design
-- When a plan feels "obvious" (that's when it's most dangerous)
+- Before committing to a significant design, or when a plan feels "obvious"
 - Before writing code for a feature with user-facing impact
 - When the stakes are high (payments, auth, data isolation, migrations)
 - When the change touches an entry under `Risk areas` in `.agents/leo.md`
 
 ## The Process
 
-### 1. Steelman the Proposal
+1. **Steelman.** State the strongest version of what the user wants: "So you're proposing X because Y, with outcome Z. Correct?"
 
-First, articulate the strongest version of what the user wants. "So you're proposing X because Y, with outcome Z. Correct?"
+2. **Round 1, problem and scope.**
+   - What problem does this solve (not what it does)? Who has it, how many, how badly?
+   - What is the smallest version that tests the hypothesis?
+   - What gets deprioritized to make room?
 
-### 2. Grill Round 1: Problem & Scope
+3. **Round 2, technical risks.** Cover each family the proposal touches, plus every entry under `Risk areas`:
+   - **Tenant/data isolation:** Does this touch tenant-scoped data? How is isolation enforced? Can one tenant see another's data through this path?
+   - **Authz on every entry point:** Is access checked on every route, job, and webhook that reaches this? Is identity taken from a trusted source, not the request body?
+   - **Money and test-vs-live credentials:** Can this move money? How is test vs live selected, and are test runs on sandbox credentials only? Any new webhook endpoints, and are their signatures verified?
+   - **Outbound sends:** Can this email, text, or call a real customer? What stops a test or seed run from sending?
+   - **Time zones and date math:** Calendar date or instant? Whose time zone? Any raw system clock where a shared date utility exists?
+   - **Migrations and backfills:** Reversible? Safe on a large table and on existing rows? Do new NOT NULL columns, tightened constraints, and seed or fixture data still hold?
+   - **Feature flags:** Does this need one? Is any flag inert, or left on forever?
 
-- What problem does this actually solve? (Not "what does it do" — "what problem")
-- Who has this problem? How many? How badly?
-- What's the smallest version that tests the hypothesis?
-- What gets deprioritized to make room for this?
+4. **Round 3, operational risks.** How do we verify it works before production, and in production? What is the rollback plan? What monitoring or alerting catches failures?
 
-### 3. Grill Round 2: Technical Risks
+5. **Round 4, maintenance and debt.**
+   - Does this create a pattern others will copy, or add to existing quality debt?
+   - Is any code hard to test or debug?
+   - What is the cost to remove it later?
 
-Cover each family the proposal touches:
+6. **Synthesize.** Present the surviving plan with all assumptions explicit, and flag what remains uncertain.
 
-- **Tenant/data isolation:** Does this touch tenant-scoped data? How is isolation enforced? Can one tenant see another's data through this path?
-- **Authz on every entry point:** Is access checked on every route, job, and webhook that reaches this? Is identity taken from a trusted source, not the request body?
-- **Money movement and test-vs-live credentials:** Can this move money? How is test vs live selected? Are test runs on sandbox credentials only? Any new webhook endpoints, and are their signatures verified?
-- **Outbound sends:** Can this email, text, or call a real customer? What stops a test or seed run from sending?
-- **Time zones and date math:** Calendar date or instant? Whose time zone? Any use of the raw system clock where a shared date utility exists?
-- **Migrations and backfills:** Reversible? Safe on a large table and on existing rows? Do new NOT NULL columns, tightened constraints, and seed or fixture data still hold?
-- **Feature flags:** Does this need one? Is any flag inert, or left on forever?
-
-Plus every entry under `Risk areas` in `.agents/leo.md`.
-
-### 4. Grill Round 3: Operational Risks
-
-- How do we verify it works before production? In production?
-- What's the rollback plan?
-- What monitoring/alerting catches failures?
-- Does this need a feature flag?
-
-### 5. Grill Round 4: Maintenance & Debt
-
-- Does this create a new pattern others will copy?
-- Any code that will be hard to test? Hard to debug?
-- Does this add to the quality debt the codebase already has?
-- What's the cost to remove this later?
-
-### 6. Synthesize
-
-Present the surviving plan with all assumptions made explicit. Flag what remains uncertain.
-
-## Red Flags That Should Kill or Redirect
-
-| Flag | Action |
-|------|--------|
-| "We'll figure it out later" | Stop. Figure it out now. |
-| "It's just a small addition" | Small additions to wrong abstractions compound. |
-| "No one will misuse this" | They will. Design for misuse. |
-| "We can add tests later" | Tests-after ≠ TDD. Use `leo-tdd`. |
-| "We don't have time for X" | You don't have time to fix the bug X prevents. |
+Treat "we'll figure it out later", "it's just a small addition", "no one will misuse this", and "we can add tests later" as reasons to stop and resolve the point now (tests come first: `leo-tdd`).
 
 ## Output Format
-
-After grilling, deliver:
 
 ```
 ## Surviving Proposal
@@ -132,8 +87,5 @@ After grilling, deliver:
 
 ## Integration
 
-- When the plan names, renames, or redefines a domain concept, use `leo-domain-modeling`
-  in the same session so the glossary and ADRs move with the decision
-- Use **before** `leo-brainstorming` presents design
-- Use **before** `leo-writing-plans` creates implementation plan
-- Can be invoked standalone: "Grill this idea: ..."
+- When the plan names, renames, or redefines a domain concept, use `leo-domain-modeling` in the same session so the glossary and ADRs move with the decision.
+- Use before `leo-brainstorming` presents design and before `leo-writing-plans` creates the plan; can be invoked standalone: "Grill this idea: ..."

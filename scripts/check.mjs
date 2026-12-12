@@ -8,6 +8,15 @@ import { SEMVER, versionOf } from './semver.mjs'
 const SKILLS_DIR = 'plugins/leo/skills'
 const RULE_START = '<!-- leo:subagent-model -->'
 const RULE_END = '<!-- /leo:subagent-model -->'
+// The block's one home; every other skill that delegates carries the pointer.
+const RULE_HOME = 'leo-setup'
+const POINTER = '**Subagent model:** see `leo-setup` (Subagent model).'
+// Skills that name an adapter field carry this line; the fields are the leo-setup template's.
+const ADAPTER = '**Adapter:** read `.agents/leo.md` first; if it is missing, run `leo-setup`.'
+// For a skill that works without the adapter (writing, CI review).
+const ADAPTER_OPTIONAL = '**Adapter:** read `.agents/leo.md` if it exists.'
+// Claude Code drops the tail of a longer skill after compaction.
+const MAX_SKILL_BYTES = 20000
 const LEAKS = [
     ['rotor', /rotor/i],
     ['rule-id', /\b(RPTS|RPR|RPN|RPM|RPMOB|RPNX)-/],
@@ -71,7 +80,29 @@ function skillsOnDisk(root) {
         .map((e) => e.name)
 }
 
-function checkSkill(root, name, listed, canonical, notices, errors) {
+function adapterFields(root) {
+    const setup = read(root, `${SKILLS_DIR}/${RULE_HOME}/SKILL.md`)
+    const template = setup.slice(setup.indexOf('## Template'))
+    return setup.includes('## Template') ? [...new Set([...template.matchAll(/^- ([a-z][a-z0-9-]*):/gm)].map((m) => m[1]))] : []
+}
+
+function checkShared(file, name, skill, canonical, fields, errors) {
+    const bytes = Buffer.byteLength(skill)
+    if (bytes >= MAX_SKILL_BYTES) errors.push(`${file}: ${bytes} bytes; keep it under ${MAX_SKILL_BYTES}, since Claude Code drops the tail of a longer skill after compaction`)
+    if (name === RULE_HOME) {
+        if (ruleBlock(skill) !== canonical) errors.push(`${file}: subagent-model block missing or differs from AGENTS.md`)
+        return
+    }
+    if (/\bsubagents?\b/i.test(skill) && !skill.includes(POINTER)) errors.push(`${file}: subagent-model pointer missing (${POINTER})`)
+    if (fields.length === 0) return
+    const rest = skill.replace(ADAPTER, '').replace(ADAPTER_OPTIONAL, '')
+    const named = fields.filter((f) => rest.includes(`\`${f}\``))
+    const hasLine = rest !== skill
+    if (named.length > 0 && !hasLine) errors.push(`${file}: names adapter fields but lacks the adapter line (${ADAPTER})`)
+    if (named.length === 0 && hasLine) errors.push(`${file}: adapter line but no adapter field named`)
+}
+
+function checkSkill(root, name, listed, canonical, notices, errors, fields) {
     const dir = `${SKILLS_DIR}/${name}`
     if (!listed.has(name)) errors.push(`${dir}: not listed in README roster`)
     const skill = read(root, `${dir}/SKILL.md`)
@@ -86,7 +117,11 @@ function checkSkill(root, name, listed, canonical, notices, errors) {
         const fmName = frontmatter.match(/^name:\s*(.+)$/m)?.[1]?.trim()
         if (fmName !== name) errors.push(`${dir}/SKILL.md: frontmatter name ${fmName ?? '(none)'} does not match ${name}`)
         if (!/^description:\s*\S/m.test(frontmatter)) errors.push(`${dir}/SKILL.md: missing description`)
+        // The agent reads every description on every turn to pick a skill; long ones crowd the context.
+        const description = frontmatter.match(/^description:\s*(.*)$/m)?.[1]?.trim() ?? ''
+        if (description.length > 150) errors.push(`${dir}/SKILL.md: description is ${description.length} characters; keep it to 150`)
     }
+    checkShared(`${dir}/SKILL.md`, name, skill, canonical, fields, errors)
 
     const attribution = skill.match(/^\*\*Adapted from:\*\*(.*)$/m)?.[1] ?? ''
     for (const [label, repo] of UPSTREAMS) {
@@ -111,10 +146,7 @@ function checkSkill(root, name, listed, canonical, notices, errors) {
         for (const [, md] of text.matchAll(/\b([A-Z][A-Z0-9-]*\.md)\b/g)) {
             if (!EXTERNAL_MD.has(md) && !siblings.has(md)) errors.push(`${file}: missing file ${md}`)
         }
-        const mentionsSubagents = file.endsWith('/SKILL.md') && /\bsubagents?\b/i.test(text)
-        if ((mentionsSubagents || text.includes(RULE_START)) && ruleBlock(text) !== canonical) {
-            errors.push(`${file}: subagent-model rule missing or differs from AGENTS.md`)
-        }
+        if (name !== RULE_HOME && text.includes(RULE_START)) errors.push(`${file}: the subagent-model block lives only in ${RULE_HOME}; use the pointer`)
     }
 }
 
@@ -152,7 +184,8 @@ export function check(root, { only } = {}) {
     const notices = read(root, 'THIRD_PARTY_NOTICES.md')
 
     const names = only ? [only] : [...new Set([...listed, ...skillsOnDisk(root)])].sort()
-    for (const name of names) checkSkill(root, name, listed, canonical, notices, errors)
+    const fields = adapterFields(root)
+    for (const name of names) checkSkill(root, name, listed, canonical, notices, errors, fields)
 
     if (!only) checkRelease(root, errors)
 
