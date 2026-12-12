@@ -41,7 +41,7 @@ List both, with these exact descriptions, and ask which to do. Then do only thos
 
 Change nothing yet.
 
-Go through the codebase asking one thing: **should these pieces change together?** Write down every place the code gets the answer wrong, in the form of the [decision log example](#decision-log-example), each with `file:line`. There are three ways to get it wrong.
+Go through the codebase asking one thing: **should these pieces change together?** Write down every place the code gets the answer wrong, in the form of the [decision log example](DECISION-LOG-EXAMPLE.md), each with `file:line`. There are three ways to get it wrong.
 
 **Hidden links:** pieces that must change together, where the code doesn't show it.
 
@@ -75,7 +75,7 @@ Also write down every **special case**: code that exists for one situation inste
 
 Work out the fixes as if the system had known today's requirements from the start. Look for the one fix behind several problems, which often looks nothing like them; do not fix special cases one by one. Test every fix, even one that looks better in the code, against one rule: pieces that change together end up together, pieces that don't aren't tied, and everything depends on what changes less.
 
-Write each fix above the problems it solves, as in the [decision log example](#decision-log-example).
+Write each fix above the problems it solves, as in [DECISION-LOG-EXAMPLE.md](DECISION-LOG-EXAMPLE.md).
 
 A fix that touches a `Risk areas` entry goes through `leo-grilling` before you start it. A fix that changes an interface other repos or services consume is a judgment call: write it in the log with your recommendation and ask before doing it.
 
@@ -120,38 +120,3 @@ Then run `leo-gauntlet` and `leo-finishing-branch`.
 - Script a dependency graph of what imports what, and rerun it as you go.
 - Look first where leverage is highest.
 - Use `git log` as evidence of how often pieces change and what changes together.
-
-## Decision log example
-
-The list of problems:
-
-```md
-- `ui/LogoutDialog.tsx:30` waits 100ms after closing and hopes the message input can take focus by then.
-- `ui/Toolbar.tsx:40` and `ui/Menu.tsx:22` call the same actions, each with its own check for when they're disabled.
-- `checkout/submit.ts:9` depends directly on `payments/stripe.ts`.
-- `shortcuts/keymap.ts:18` has a switch with one case per action, separate from the menu's list.
-- `ui/CommandPalette.tsx:55` keeps its own list of actions, and it's missing the newer ones.
-- `ui/SettingsDialog.tsx:61` sets a global `skipRefocus` flag to stop the logout dialog it opens from sending focus to the message input.
-- `history/undo.ts:30` has a special case for every action that can be undone.
-- `refunds/refund.ts:22` wraps every Stripe call in `if (order.provider === "paypal")`.
-- Every action handler has to call `track()` by hand, and some don't.
-- `ui/Toolbar.test.tsx` and `ui/Menu.test.tsx` test the same actions separately.
-```
-
-Then with the fixes:
-
-```md
-- Make the general `Dialog` give focus back to whatever had it before it opened, so the wait and the flag can both go.
-  - `ui/LogoutDialog.tsx:30` waits 100ms after closing and hopes the message input can take focus by then.
-  - `ui/SettingsDialog.tsx:61` sets a global `skipRefocus` flag to stop the logout dialog it opens from sending focus to the message input.
-- Define a `PaymentProvider` interface that Stripe and PayPal both implement, so checkout and refunds no longer know which one they're using.
-  - `checkout/submit.ts:9` depends directly on `payments/stripe.ts`.
-  - `refunds/refund.ts:22` wraps every Stripe call in `if (order.provider === "paypal")`.
-- Make every user action a command with a name, a handler and an undo, so the toolbar, menu, shortcuts, palette and undo history all run from one list.
-  - `ui/Toolbar.tsx:40` and `ui/Menu.tsx:22` call the same actions, each with its own check for when they're disabled.
-  - `shortcuts/keymap.ts:18` has a switch with one case per action, separate from the menu's list.
-  - `ui/CommandPalette.tsx:55` keeps its own list of actions, and it's missing the newer ones.
-  - `history/undo.ts:30` has a special case for every action that can be undone.
-  - Every action handler has to call `track()` by hand, and some don't.
-  - `ui/Toolbar.test.tsx` and `ui/Menu.test.tsx` test the same actions separately.
-```
