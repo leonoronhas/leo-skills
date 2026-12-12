@@ -92,7 +92,7 @@ Tiers are `leo-gauntlet`'s (`mid`, `strong`, `other-vendor`), plus `parent`, you
 | Lane verifier | Another vendor than its reviewer: `other-vendor`, or `strong` when the reviewer is `other-vendor` | None. |
 | Log auditor | `other-vendor` | None. |
 
-Spawn a role when it pays: parallel pieces, a wide read you will not need in detail, or a run that would flood your context. Each writing role gets its own worktree (`leo-worktrees`) or output path. Spawn parallel roles in one message, in the background; if one drops out, proceed with the rest and note it.
+Spawn a role when it pays: parallel pieces, a wide read you will not need in detail, or a run that would flood your context. Each writing role gets its own worktree (`leo-worktrees`) or output path. Spawn parallel roles in one message, in the background; if one drops out, proceed with the rest and note it. When a check is red on the base branch, the first role to find it logs a gate and owns the fix; the others wait for it to land, then update.
 
 **Other-vendor calls.** Write the brief to `briefs/<role>.md` and run the CLI non-interactively; for Codex, with `task` the absolute workspace path:
 

@@ -61,7 +61,7 @@ Run all three lenses yourself, in one pass over the diff, the untracked files an
 - Error handling: an error swallowed, a failure reported as success, a cleanup skipped on the error path.
 - Concurrency and ordering: two requests or callers at once, a read-then-write without a lock, a stale response applied after a newer one.
 - On a bug fix: does the change remove the cause or only the symptom? Name the cause.
-- One instance means a class: search the repository for the same pattern and report every other instance.
+- One instance means a class: search the repository for the same pattern and report it as one finding that names the pattern and lists every location.
 
 **Standards lens.** Does the change follow the written rules from step 3?
 
