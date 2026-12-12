@@ -9,29 +9,25 @@ description: Code simplification with preserve-functionality rules. Use when cod
 
 **Adapter:** read `.agents/leo.md` first; if it is missing, run `leo-setup`.
 
-## Overview
+Simplify code while preserving exact behavior: clarity changes only. If a function needs a comment to explain its middle section, that section wants to be its own well-named function.
 
-Simplify code while preserving exact behavior. No behavior changes — only clarity improvements.
-
-**Core principle:** If a function needs a comment to explain its middle section, that section wants to be its own well-named function.
-
-## Rules (clarity over cleverness)
+## Rules
 
 1. **Descriptive names.** `pendingRenewals`, not `list`; `hasExpiredTrial(account)`, not `check(c)`.
 2. **Simplest thing that works.** No indirection, generics, or configurability for cases that don't exist.
 3. **Small, single-purpose units.** Extract middle sections to well-named functions.
 4. **Comments follow `leo-writing`.**
 
-## Preserve-Functionality Rules
+## Preserve functionality
 
-- **No behavior change** — tests must pass before and after
-- **No API change** — public interfaces identical
-- **No performance regression** — verify with benchmarks if critical
-- **One change at a time** — each simplification verified independently
-- **Check before removing, extracting, or renaming.** "unused" code may be a feature flag, a new file can create circular imports, and a rename needs a codebase-wide grep for callers
-- **Check before adding.** Search the repository for an existing helper, constant, type, or user-facing sentence before you write a new one
+- No behavior change: tests pass before and after.
+- No API change: public interfaces stay identical.
+- No performance regression: benchmark when it is critical.
+- One change at a time, each verified on its own.
+- Check before removing, extracting, or renaming: "unused" code may be a feature flag, a new file can create circular imports, and a rename needs a codebase-wide grep for callers.
+- Check before adding: search the repository for an existing helper, constant, type, or user-facing sentence before writing a new one.
 
-## Simplification Patterns
+## Patterns
 
 | Pattern | Before | After |
 |---------|--------|-------|
@@ -45,15 +41,11 @@ Simplify code while preserving exact behavior. No behavior changes — only clar
 
 ## Process
 
-1. **Identify target** — file/function with complexity smell
-2. **Run the target's tests** — confirm baseline with the test files that cover the target,
-   using the `test` command from `.agents/leo.md`
-3. **Apply one simplification** — smallest meaningful change
-4. **Run the target's tests** — verify they still pass
-5. **Repeat** — one simplification per cycle
-6. **Run the scoped check once** — after the last cycle, before reporting
-
-The scoped check runs the `test` and `typecheck` commands from `.agents/leo.md`: in a subagent, scoped to the target's package when the runner supports scoping; in the main thread, `test` and `typecheck-changed` when it is set, otherwise the full `typecheck`.
+1. Pick a file or function with a complexity smell.
+2. Run the tests that cover it, using the `test` command from `.agents/leo.md`, to set a baseline.
+3. Apply the smallest meaningful simplification, then rerun those tests.
+4. Repeat, one simplification per cycle.
+5. After the last cycle, run the scoped check once, before reporting: the `test` and `typecheck` commands from `.agents/leo.md`, in a subagent scoped to the target's package when the runner supports scoping. In the main thread, run `test` and `typecheck-changed` when it is set, otherwise the full `typecheck`.
 
 **Subagent model:** see `leo-setup` (Subagent model).
 
@@ -63,6 +55,4 @@ When `standards-router` in `.agents/leo.md` is set, read it, load only the files
 
 ## Integration
 
-- Runs as stage 1 of `leo-gauntlet`, and after green in `leo-tdd`
-- Use **standalone**: "Simplify this file/module"
-- Complements `leo-tdd` (tests verify preservation)
+Runs as stage 1 of `leo-gauntlet` and after green in `leo-tdd` (whose tests verify preservation), or standalone: "Simplify this file/module".
