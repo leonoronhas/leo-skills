@@ -24,7 +24,7 @@ Create files lazily, only when you have something to write: `CONTEXT.md` when th
 - **Discuss concrete scenarios.** When relationships are under discussion, invent edge-case scenarios that force the user to be precise about the boundaries between concepts.
 - **Cross-reference with code.** When the user states how something works, check the code. Surface any contradiction: "Your code cancels entire Orders, but you just said partial cancellation is possible. Which is right?"
 - **Update `CONTEXT.md` inline.** When a term is resolved, write it right then, not in a batch, in the format in [CONTEXT-FORMAT.md](./CONTEXT-FORMAT.md). `CONTEXT.md` is a glossary and nothing else: no implementation details, spec, scratch pad, or implementation decisions.
-- **Offer ADRs sparingly.** Offer one only when all three hold; if any is missing, skip it. Use the format in [ADR-FORMAT.md](./ADR-FORMAT.md).
+- **Offer ADRs sparingly.** Offer one only when all three hold; if any is missing, skip it. Use the format in [ADR-FORMAT.md](./ADR-FORMAT.md). A superseded ADR is replaced by a new ADR that lists the old approach as a considered option, and the old file is deleted; ADRs carry no Status line.
   1. **Hard to reverse**: changing your mind later has a meaningful cost.
   2. **Surprising without context**: a future reader will wonder "why did they do it this way?"
   3. **A real trade-off**: there were genuine alternatives and you picked one for specific reasons.

@@ -103,6 +103,7 @@ result: pass|fail
 1. Findings table, merged and deduplicated, ranked by severity: `severity | stage | file:line | finding | status` (`fixed`, `open`, `judgment call`, `pre-existing`). A `pre-existing` finding is already on the base branch and never fails the result; a check red on the base is still NOT YET. A report for a new tree carries forward earlier findings whose code is unchanged, with their status.
 2. Per-stage status: `ran`, `skipped: <reason>` (cite the earlier run for a fingerprint skip) or `not run: <reason>`, the count fixed, and for stage 2 `scale: small` or `scale: full`.
 3. Edit list: every file the gauntlet changed and why.
+4. A finding that recurs across runs or branches is fixed at its source too (a lint rule, a test, a rules-file entry), or listed as a follow-up that does.
 
 `result: pass` needs verdict `PROVEN` and no open `high` or `blocker`. Then run `scripts/gate-check <tree hash>`; when it fails, fix the report, not the check. Any later edit changes the tree hash and invalidates the report.
 

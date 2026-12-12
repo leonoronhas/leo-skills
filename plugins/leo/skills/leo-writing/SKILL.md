@@ -30,6 +30,7 @@ Write for a tired engineer on the first read. Write clean as you draft; a later 
   - `## Scope`: bullets naming real symbols and paths; both sides of a rename. State what is out of scope only when the boundary matters.
   - `## Tradeoffs`: only the rejected alternatives a reviewer would ask about.
   - `## Blast radius`: one to three sentences on who or what the change touches and why it is safe.
+  - `## How to revert`: one line, usually `git revert <merge commit>`, plus any data or config step a revert alone does not undo.
   - `## Verification`: each real check run and its result. For a performance change, one number in `before → after` form with its unit.
 - Keep the body under about 40 lines. Link logs, SHA lists, and metric tables. No `## Summary` or `## Test plan` boilerplate. A repo PR template wins over these sections.
 - Titles and commit subjects use Conventional Commits: `type(scope): subject`, with `feat`, `fix`, `docs`, `refactor`, `test`, `chore`, or `perf`. Imperative, short, no trailing period. A pause commit from `leo-handoff` is the one exception: `wip: <subject>`. The body says why, and names the root cause for a fix.
