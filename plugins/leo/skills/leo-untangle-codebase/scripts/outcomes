@@ -1,0 +1,85 @@
+#!/usr/bin/env bash
+# Usage: outcomes <base-branch> [N]
+#
+# Over the last N landings on <base-branch> (first-parent commits: a merge,
+# squash or direct commit; default 50), counts:
+#   reverts       landings that carry a `This reverts commit` message
+#   fix-forwards  landings with a commit whose subject starts with "fix" and
+#                 that changes, or adds next to, a line another landing added
+#                 within the previous 7 days
+# Read-only. A check that green meant working: few of either.
+set -euo pipefail
+
+base=${1:?usage: outcomes <base-branch> [N]}
+n=${2:-50}
+[[ $n =~ ^[1-9][0-9]*$ ]] || { echo "outcomes: N must be a positive whole number" >&2; exit 2; }
+git rev-parse -q --verify "$base^{commit}" >/dev/null || { echo "outcomes: no such branch: $base" >&2; exit 2; }
+
+window=$((7 * 24 * 3600))
+chain=$(mktemp)
+trap 'rm -f "$chain"' EXIT
+git rev-list --first-parent "$base" >"$chain"
+
+# The first-parent commit that brought commit $1 onto the base branch.
+landing_of() {
+    if grep -qx "$1" "$chain"; then
+        echo "$1"
+    else
+        git rev-list --first-parent --ancestry-path "$1..$base" | tail -n 1
+    fi
+}
+
+# Commits whose lines commit $1 changes, or adds next to.
+blamed() {
+    local c=$1 file="" start len
+    while IFS= read -r line; do
+        case $line in
+            '--- a/'*) file=${line#--- a/} ;;
+            '--- /dev/null') file="" ;;
+            '@@ '*)
+                [[ -n $file ]] || continue
+                [[ $line =~ ^@@\ -([0-9]+)(,([0-9]+))?\  ]] || continue
+                start=${BASH_REMATCH[1]}
+                len=${BASH_REMATCH[3]:-1}
+                if ((len == 0)); then
+                    ((start > 0)) || continue
+                    len=1
+                fi
+                git blame --porcelain -L "$start,+$len" "$c^" -- "$file" 2>/dev/null |
+                    awk '/^[0-9a-f]{40} / { print $1 }'
+                ;;
+        esac
+    done < <(git diff -U0 --no-color --no-renames "$c^" "$c")
+}
+
+landings=0 reverts=0 fixes=0
+while IFS= read -r landing; do
+    landings=$((landings + 1))
+    if parent=$(git rev-parse -q --verify "$landing^1"); then range="$parent..$landing"; else range=$landing; fi
+    if grep -q '^This reverts commit [0-9a-f]' < <(git log --format=%B "$range"); then
+        reverts=$((reverts + 1))
+    fi
+    when=$(git log -1 --format=%ct "$landing")
+    fixed=0
+    while IFS= read -r c; do
+        [[ $(git log -1 --format=%s "$c") =~ ^[Ff]ix ]] || continue
+        git rev-parse -q --verify "$c^" >/dev/null || continue
+        for b in $(blamed "$c" | sort -u); do
+            earlier=$(landing_of "$b")
+            [[ -n $earlier && $earlier != "$landing" ]] || continue
+            age=$((when - $(git log -1 --format=%ct "$earlier")))
+            if ((age >= 0 && age <= window)); then
+                fixed=1
+                break
+            fi
+        done
+        ((fixed)) && break
+    done < <(git rev-list --no-merges "$range")
+    fixes=$((fixes + fixed))
+done < <(head -n "$n" "$chain")
+
+per100() { awk -v a="$1" -v b="$landings" 'BEGIN { printf "%.1f", 100 * a / b }'; }
+echo "outcomes over the last $landings landings on $base"
+echo "landings: $landings"
+echo "reverts: $reverts ($(per100 "$reverts") per 100)"
+echo "fix-forwards: $fixes ($(per100 "$fixes") per 100)"
