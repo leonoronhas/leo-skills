@@ -7,7 +7,7 @@ Every change to `plugins/` bumps the version in `plugins/leo/.claude-plugin/plug
 ### Added
 
 - `leo-performance-tuning`, run with `/leo-performance-tuning`: makes a running web app or HTTP API faster by measurement. It builds a benchmark of wire bytes, request count and screen-switch time, checks the benchmark against itself for noise, ranks costs, then keeps a fix only when alternating runs show it beats the noise. `list` stops after ranking.
-- `leo-performance-tuning/scripts/ab-compare <runs> <target> <cmd-a> <cmd-b>`: runs both commands alternately and prints medians, spread, delta and a `keep` or `drop` verdict.
+- `leo-performance-tuning/scripts/ab-compare <runs> <target> <cmd-a> <cmd-b>`: runs both commands alternately and prints per metric the medians, spread, delta and floor (the larger of the spread and 1% of the median), a `moved:` line for the noise check, and a `keep` or `drop` verdict.
 - `benchmark-command` under `## Stack` in the `.agents/leo.md` template.
 
 ### Changed
