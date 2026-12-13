@@ -15,7 +15,7 @@ When `standards-router` in `.agents/leo.md` is set, read it, load only the files
 
 ## Overview
 
-Review the diff against a fixed point through three independent lenses, Bugs, Standards and Spec, and report them separately: a change can pass one and fail another. This skill reports findings and never edits code; `leo-gauntlet` applies confirmed fixes.
+Review the diff against a fixed point through three independent lenses, Bugs, Standards and Spec, reported separately: a change can pass one and fail another. This skill reports findings and never edits code; `leo-gauntlet` applies confirmed fixes.
 
 ## Finding format
 
@@ -37,13 +37,13 @@ Confidence: 90+ verified by reading the code path end to end; 70-89 strong evide
 
 ### 1. Pin the fixed point
 
-Default: `git merge-base <base-branch> HEAD`, with `base-branch` from `.agents/leo.md`; the user may name another commit, branch, or tag. Confirm it resolves with `git rev-parse <fixed-point>`, and stop if the diff is empty.
+Default: `git merge-base <base-branch> HEAD`, with `base-branch` from `.agents/leo.md`; the user may name another commit, branch, or tag. Confirm it resolves (`git rev-parse <fixed-point>`); stop if the diff is empty.
 
 Capture `git diff --merge-base <base-branch>` (or `git diff <fixed-point>` for a named point; both include uncommitted work), every untracked file (`git ls-files --others --exclude-standard`, read in full: a new file is often where the bug is), and `git log <fixed-point>..HEAD --oneline`.
 
 ### 2. Find the spec
 
-Match `id-pattern` from `.agents/leo.md` against the branch name, commit messages, and the PR body (`gh pr view --json body` when a PR exists), and fetch the issue from `tracker`. A spec file the user passed beats a tracker lookup. If none is found or the fetch fails, report the Spec lens as `unavailable` with the reason; do not guess requirements from the diff.
+Match `id-pattern` from `.agents/leo.md` against the branch name, commit messages, and the PR body (`gh pr view --json body` when a PR exists), and fetch the issue from `tracker`. A spec file the user passed beats a tracker lookup. If none is found or the fetch fails, report the Spec lens as `unavailable` with the reason; never guess requirements from the diff.
 
 ### 3. Gather the rules
 
@@ -53,7 +53,7 @@ A repo rule beats a general smell. Skip anything `lint` or `typecheck` already e
 
 ### 4. Run the lenses
 
-Run all three lenses in one pass over the diff, the untracked files and the commit list. When `leo-gauntlet` spawned you as its Code lane, run them yourself and spawn no other agent; for a full diff the orchestrator never runs them itself (`leo-gauntlet` Stage 2). Standalone, run them yourself too, since a fresh agent would rebuild context you already hold; only a diff too large for one pass goes to one fork per lens, and a fork inherits your context.
+Run all three lenses yourself in one pass over the diff, the untracked files and the commit list. When `leo-gauntlet` spawned you as its Code lane, spawn no other agent; for a full diff the orchestrator never runs them itself (`leo-gauntlet` Stage 2). Standalone, only a diff too large for one pass goes to one fork per lens; a fork inherits your context.
 
 **Bugs lens.** Does the code do what it means to, on every input and path? Read the code the diff touches in full.
 
@@ -61,12 +61,12 @@ Run all three lenses in one pass over the diff, the untracked files and the comm
 - Error handling: an error swallowed, a failure reported as success, a cleanup skipped on the error path.
 - Concurrency and ordering: two requests or callers at once, a read-then-write without a lock, a stale response applied after a newer one.
 - On a bug fix: does the change remove the cause or only the symptom? Name the cause.
-- One instance means a class: search the repository for the same pattern and report it as one finding that names the pattern and lists every location.
+- One instance means a class: search the repository for the same pattern and report one finding naming the pattern and every location.
 
 **Standards lens.** Does the change follow the written rules from step 3?
 
 - Report every violation of a documented rule, citing the rule ID or heading. Separate hard violations from judgment calls.
-- A second home. For each constant, limit, user-facing sentence, type, validation rule, or helper the diff adds, search the whole repository, not the diff, for an existing one. A rule that now lives in two places is a finding; give both locations. Also flag a check order or a status-to-message mapping repeated per route or per screen instead of declared once.
+- A second home. For each constant, limit, user-facing sentence, type, validation rule, or helper the diff adds, search the whole repository, not the diff, for an existing one. A rule living in two places is a finding; give both locations. Also flag a check order or status-to-message mapping repeated per route or screen instead of declared once.
 - A browser or client component that starts importing from a package's root entry, pulling the whole package into the bundle, when a narrow entry exists.
 - List the rule IDs the diff exercises without violating, as one line. On a repo with a `standards-router`, a code diff that exercises none is itself a finding.
 - Apply the scope rule (step 5).
@@ -82,40 +82,20 @@ Run all three lenses in one pass over the diff, the untracked files and the comm
 Flag these on any lens, with basis `scope`:
 
 - Speculative code: options, parameters, hooks, or abstractions with no caller or requirement today.
-- Changes outside the stated task: unrelated refactors, renames, reformatting of untouched lines, drive-by fixes.
-- Orphans the change left behind: unused imports, dead branches, unreferenced files, and what it left dead outside the diff (the old function whose last caller moved, an export nothing imports, a dependency no file uses, a test-only export or parameter). Run the project's unused-code check if it has one.
+- Changes outside the stated task: unrelated refactors, renames, reformatting, drive-by fixes.
+- Orphans the change left behind: unused imports, dead branches, unreferenced files, and what it left dead outside the diff (the old function whose last caller moved, an export nothing imports, an unused dependency, a test-only export or parameter). Run the project's unused-code check if it has one.
 
 ### 6. Filter and aggregate
 
-Drop findings below confidence 70 and duplicates (keep the higher confidence). Verify each survivor against the code and remove any you cannot reproduce by reading. Do not merge the lenses or rerank across them; order each table by severity, then confidence.
+Drop findings below confidence 70 and duplicates (keep the higher confidence). Verify each survivor against the code and remove any you cannot reproduce by reading. Do not merge or rerank across lenses; order each table by severity, then confidence.
 
 ## Output
 
-Three tables, then counts. Findings only.
-
-```markdown
-## Bugs
-
-| # | Location | Severity | Conf | Basis | Failure scenario |
-|---|---|---|---|---|---|
-| B1 | src/orders.ts:57 | high | 90 | bugs | Two retries at once both pass the paid check; refund runs twice |
-
-## Standards
-
-(same columns; IDs S1, S2...)
-
-Rule IDs exercised: <id>, <id>
-
-## Spec
-
-(same columns; IDs P1, P2...; Basis is the quoted spec line)
-
-**Counts:** Bugs: blocker 0, high 1, medium 0, low 0. Standards: blocker 0, high 0, medium 0, low 0. Spec: blocker 0, high 0, medium 0, low 0.
-```
+Three tables (Bugs, Standards, Spec), then counts. Findings only. Read `output-template.md` when writing the report.
 
 Spec lens unavailable: replace its table with `Spec: unavailable (<reason>)` and give no count for it.
 
-When a PR exists, compare the `Rule IDs exercised` line with the rule IDs in the PR body; missing, empty, or placeholder on a code diff is a Standards finding. Before the PR exists, the author pastes that line into the PR description.
+When a PR exists, compare the `Rule IDs exercised` line with the rule IDs in the PR body; missing, empty, or placeholder on a code diff is a Standards finding. Before the PR exists, the author pastes that line into its description.
 
 ## Integration
 
