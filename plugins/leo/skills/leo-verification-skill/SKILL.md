@@ -56,4 +56,4 @@ Set `verify-skill: verify-<app>` under `Live check` in `.agents/leo.md`. `leo-li
 
 ## Maintain
 
-Read `maintain.md` and follow it. It edits only this skill's own directory.
+Read `maintain.md` and follow it. Only edit the verification skill's own directory (`verify-<app>`). A behavior the map describes that the app no longer does is either map drift (fix the map) or a product regression (report it; never paper over it in the map).

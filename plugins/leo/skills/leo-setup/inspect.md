@@ -11,4 +11,4 @@
 | AGENTS.md, CLAUDE.md | `rules-files`, any standards router, `formatting-owner` (a commit hook or a command), issue-ID pattern, risk areas already named |
 | `docs/adr/`, `CONTEXT.md` | `adr-dir`, `domain-terms` |
 | Lockfiles, framework configs, dependency lists | `data-layer`, `auth`, `vendors`, `frontend-runtime`, `mobile-runtime`, budget, index-check and benchmark scripts |
-| `tsconfig.json` at the root or in any workspace package | Whether the TypeScript standards step below applies |
+| `tsconfig.json` at the root or in any workspace package | Whether the TypeScript standards step in SKILL.md applies |
