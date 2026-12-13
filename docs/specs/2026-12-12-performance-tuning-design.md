@@ -60,7 +60,7 @@ The Performance lane's measurement list adds `benchmark-command`.
 
 - AGENTS.md "Which skill when" table: `User invokes /leo-performance-tuning to measure and speed up an app` maps to `leo-performance-tuning`.
 - README.md Build row adds `leo-performance-tuning`.
-- `plugins/leo/.claude-plugin/plugin.json` version goes to `0.12.0`, with a matching top entry in CHANGELOG.md.
+- `plugins/leo/.claude-plugin/plugin.json` version goes to `0.13.0` (`main` reached 0.12.0 first), with a matching top entry in CHANGELOG.md.
 - No trigger eval: the skill is user-invoked and the `leo-setup` routing block does not change.
 
 ## The run
