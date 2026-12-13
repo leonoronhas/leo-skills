@@ -126,7 +126,7 @@ Trigger: `data-layer`, `auth`, or `vendors` is set in `.agents/leo.md`.
 
 ## Finding shape
 
-Same shape as `leo-code-review`: `file:line`, severity (`blocker`, `high`, `medium`, `low`), confidence 0-100, one-line failure scenario, and the checklist heading as Area. Drop findings below confidence 70. The scenario states who can do what to whose data, not the rule broken.
+Same shape as `leo-code-review`: `file:line`, severity (`blocker`, `high`, `medium`, `low`, as `leo-code-review` defines them), confidence 0-100, one-line failure scenario, and the checklist heading as Area. Drop findings below confidence 70. The scenario states who can do what to whose data, not the rule broken.
 
 ## Output
 

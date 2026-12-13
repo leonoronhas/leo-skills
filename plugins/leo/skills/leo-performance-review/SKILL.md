@@ -98,7 +98,7 @@ For any other convention, cite its own IDs per the Standards section.
 
 ## Findings
 
-Same shape as `leo-code-review`, one line each: `file:line, severity (blocker/high/medium/low), confidence 0-100, failure scenario`
+Same shape as `leo-code-review`, one line each: `file:line, severity (blocker/high/medium/low, as `leo-code-review` defines them), confidence 0-100, failure scenario`
 
 The failure scenario names the data size or load that hurts and what the user or system sees, e.g. "1 query per row; 500 customers means 501 round trips on page load". A finding without one is not a finding. Measured numbers beat estimates; say which you have.
 
