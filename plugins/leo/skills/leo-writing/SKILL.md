@@ -66,7 +66,7 @@ Rule numbers are stable ids other skills cite. Never renumber; a removed rule le
 13. **Title Case Headings.**
 14. **Decorative emojis.**
 15. **Curly quotes.**
-16. **Chatbot phrases** ("I hope this helps!", "Certainly!", "Great catch!").
+16. **Chatbot phrases** ("I hope this helps!", "Let me know if...", "Certainly!", "Great catch!").
 17. **Sycophancy** ("You're absolutely right!"). Answer the substance.
 18. **Filler** ("due to the fact that" is "because"; "it is worth noting that" goes).
 19. **Stacked hedging.** "could potentially possibly" is "may".

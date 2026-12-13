@@ -63,7 +63,7 @@ Trigger: any code that decides who the caller or which tenant is.
 
 Trigger: an inbound endpoint called by a third party.
 
-- Verification must run on the raw body, before parsing and before any write, send, or job enqueue.
+- Verification must run on the raw body, before parsing into business objects and before any write, send, or job enqueue.
 - Finding: any side effect before verification; a missing-signature or failed-verification path that logs and continues; a non-constant-time compare; no timestamp tolerance where the vendor signs one; a handler that is not idempotent on the vendor's event id.
 
 ### 5. Test-vs-live credential selection

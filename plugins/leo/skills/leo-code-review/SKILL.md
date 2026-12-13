@@ -82,7 +82,7 @@ Run all three lenses yourself in one pass over the diff, the untracked files and
 Flag these on any lens, with basis `scope`:
 
 - Speculative code: options, parameters, hooks, or abstractions with no caller or requirement today.
-- Changes outside the stated task: unrelated refactors, renames, reformatting, drive-by fixes.
+- Changes outside the stated task: unrelated refactors, renames, reformatting of untouched lines, drive-by fixes.
 - Orphans the change left behind: unused imports, dead branches, unreferenced files, and what it left dead outside the diff (the old function whose last caller moved, an export nothing imports, an unused dependency, a test-only export or parameter). Run the project's unused-code check if it has one.
 
 ### 6. Filter and aggregate
