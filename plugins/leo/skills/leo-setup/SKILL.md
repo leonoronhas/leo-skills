@@ -93,7 +93,7 @@ When `.agents/leo.md` exists, it is the baseline. Run Inspect and Propose, show 
 
 ## TypeScript standards
 
-Read `typescript-standards.md` when `tsconfig.json` exists (at the root or in any workspace package), on every run, including a rerun with `standards-source` set. Nothing is downloaded before the user says yes, and a failed step stops and is reported.
+Read `typescript-standards.md` when `tsconfig.json` exists (at the root or in any workspace package), on every run, including a rerun with `standards-source` set. Nothing is written to `docs/standards/` before the user says yes, and a failed step stops and is reported.
 
 ## Verification skill
 

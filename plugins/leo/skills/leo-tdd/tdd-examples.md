@@ -25,4 +25,3 @@ test('retries failed operations 3 times', async () => {
 - Test too complicated: the design is too complicated; simplify the interface.
 - Must mock everything: the code is too coupled; use dependency injection.
 - Test setup huge: extract helpers; if still complex, simplify the design.
-- Existing code has no tests: you are changing it, so add tests for it.

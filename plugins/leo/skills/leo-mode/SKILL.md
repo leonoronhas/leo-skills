@@ -60,7 +60,7 @@ Match the task to one flow and open a todo list whose first items are its steps,
 
 ## Skill notes
 
-A leo-* skill run in this mode changes as listed in [skill-notes.md](skill-notes.md); read it when you run one. Whatever else a note changes, these stay gates: each push wave, a blank `test` when finishing, and a routing block or standards download before a yes; never choose merge or discard yourself. A step that asks the user and is not listed becomes a gate when it falls in a gate category, and a logged ruling otherwise.
+A leo-* skill run in this mode changes as listed in [skill-notes.md](skill-notes.md); read it when you run one. Every gate a note names stays a gate, among them each push wave, the push and PR when finishing, a fourth fix round, a blank `test`, opening the maintain PR, and a routing block or standards download before a yes; never choose merge or discard yourself. A step that asks the user and is not listed becomes a gate when it falls in a gate category, and a logged ruling otherwise.
 
 ## Roles
 
