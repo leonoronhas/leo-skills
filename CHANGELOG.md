@@ -2,6 +2,19 @@
 
 Every change to `plugins/` bumps the version in `plugins/leo/.claude-plugin/plugin.json` and adds an entry here, newest first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/). Before 1.0.0, a minor bump may remove or rename skills.
 
+## [0.12.0] - 2026-12-13
+
+### Added
+
+- `leo-performance-tuning`, run with `/leo-performance-tuning`: makes a running web app or HTTP API faster by measurement. It builds a benchmark of wire bytes, request count and screen-switch time, checks the benchmark against itself for noise, ranks costs, then keeps a fix only when alternating runs show it beats the noise. `list` stops after ranking.
+- `leo-performance-tuning/scripts/ab-compare <runs> <target> <cmd-a> <cmd-b>`: runs both commands alternately and prints medians, spread, delta and a `keep` or `drop` verdict.
+- `benchmark-command` under `## Stack` in the `.agents/leo.md` template.
+
+### Changed
+
+- `leo-performance-review`: a Requests and payloads section checks data sent for unopened UI, polling while hidden, serial waterfalls, and saves that block on a list refetch.
+- `leo-gauntlet`: the Performance lane accepts `benchmark-command` as its measurement.
+
 ## [0.11.1] - 2026-12-12
 
 ### Fixed
