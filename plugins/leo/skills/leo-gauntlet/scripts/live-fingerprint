@@ -11,10 +11,10 @@
 # Print the entries of adapter field NAME (for example security-paths), one
 # per line, as the merge-base with BASE_BRANCH has them, so a diff cannot
 # rewrite the globs that decide which lanes judge it. Prints `run` when the
-# field is blank or missing, and fails closed the same way when the base
-# cannot be resolved, has no adapter, or is HEAD itself while HEAD is not in
-# the default branch: the lane then runs on every diff. The
-# working copy is never read, since it is the thing under review.
+# field is blank or missing, and `closed` when the base cannot be resolved,
+# has no adapter, or is HEAD itself while HEAD is not in the default branch.
+# Either way the lane runs on every diff; `closed` also rules out the small
+# path. The working copy is never read, since it is the thing under review.
 set -euo pipefail
 usage() {
   echo "usage: live-fingerprint BASE_BRANCH [PATHSPEC...] | live-fingerprint --field NAME BASE_BRANCH" >&2
@@ -27,15 +27,15 @@ if [ "$1" = --field ]; then
   [ $# -eq 3 ] || usage
   name=$2
   base=$3
-  mb=$(git merge-base "$base" HEAD 2>/dev/null) || { echo run; exit 0; }
+  mb=$(git merge-base "$base" HEAD 2>/dev/null) || { echo closed; exit 0; }
   # A merge-base that is HEAD itself (BASE naming this branch) would let HEAD's
   # own adapter pick the globs. Trust it only when HEAD is already in the
   # default branch (origin/HEAD); otherwise fail closed.
   if [ "$mb" = "$(git rev-parse HEAD)" ]; then
     default=$(git symbolic-ref --quiet --short refs/remotes/origin/HEAD 2>/dev/null || true)
-    { [ -n "$default" ] && git merge-base --is-ancestor HEAD "$default"; } || { echo run; exit 0; }
+    { [ -n "$default" ] && git merge-base --is-ancestor HEAD "$default"; } || { echo closed; exit 0; }
   fi
-  text=$(git show "$mb:.agents/leo.md" 2>/dev/null) || { echo run; exit 0; }
+  text=$(git show "$mb:.agents/leo.md" 2>/dev/null) || { echo closed; exit 0; }
   # The value may sit on the field line or in an indented list below it. HTML
   # comments are dropped, so `<!-- none -->` reads as blank, and an inline
   # comma list gives one entry per item.
