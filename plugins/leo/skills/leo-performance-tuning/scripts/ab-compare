@@ -2,11 +2,14 @@
 # Usage: ab-compare <runs> <target-metric> '<cmd-a>' '<cmd-b>'
 #
 # Runs cmd-a and cmd-b alternately (A, B, A, B, ...), <runs> times each. The
-# last non-empty stdout line of each run is one flat JSON object of numbers;
-# lower is better for every metric. Per metric it prints the medians, the
-# spread (max minus min of the A runs) and the delta (median B minus median A).
-# keep: the target's median B is below median A by more than its spread, and
-# no other metric's median B is above median A by more than its spread.
+# last non-empty stdout line of each run is one flat JSON object whose values
+# are integers or plain decimals; lower is better for every metric. Keep each
+# command's stderr: a failed run shows it. Per metric it prints the medians,
+# the spread (max minus min of the A runs), the delta (median B minus median
+# A) and the floor: the larger of the spread and 1% of median A.
+# moved: every metric whose delta is past its floor in either direction.
+# keep: the target's median B is below median A by more than its floor, and
+# no other metric's median B is above median A by more than its floor.
 # Exit: 0 keep, 1 drop, 2 usage or run error.
 set -euo pipefail
 
@@ -90,16 +93,28 @@ awk -v runs="$runs" -v target="$target" '
             }
         }
         reason = ""
+        n = 0
         for (name in seen) {
             ma = median("a", name); mb = median("b", name); sp = spread(name); d = mb - ma
-            printf "%s median_a=%.10g median_b=%.10g spread=%.10g delta=%.10g\n", name, ma, mb, sp, d | "sort"
+            fl = sp
+            if (0.01 * (ma < 0 ? -ma : ma) > fl) fl = 0.01 * (ma < 0 ? -ma : ma)
+            printf "%s median_a=%.10g median_b=%.10g spread=%.10g delta=%.10g floor=%.10g\n", name, ma, mb, sp, d, fl | "sort"
+            if (d > fl || -d > fl) moved[++n] = name
             if (name == target) {
-                if (!(-d > sp)) reason = reason (reason == "" ? "" : "; ") target " did not beat its spread"
-            } else if (d > sp) {
-                reason = reason (reason == "" ? "" : "; ") sprintf("%s worse by %.10g, spread %.10g", name, d, sp)
+                if (!(-d > fl)) reason = reason (reason == "" ? "" : "; ") target " did not beat its floor"
+            } else if (d > fl) {
+                reason = reason (reason == "" ? "" : "; ") sprintf("%s worse by %.10g, floor %.10g", name, d, fl)
             }
         }
         close("sort")
+        for (i = 2; i <= n; i++) {
+            t = moved[i]
+            for (j = i - 1; j >= 1 && moved[j] > t; j--) moved[j + 1] = moved[j]
+            moved[j + 1] = t
+        }
+        line = ""
+        for (i = 1; i <= n; i++) line = line (i > 1 ? " " : "") moved[i]
+        print "moved: " (n ? line : "none")
         if (reason == "") { print "verdict: keep " target; exit 0 }
         print "verdict: drop (" reason ")"
         exit 1

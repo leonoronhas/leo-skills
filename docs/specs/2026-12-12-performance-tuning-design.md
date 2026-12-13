@@ -1,6 +1,6 @@
 # leo-performance-tuning design
 
-Date: 2026-12-12. Status: approved in brainstorming, waiting for spec review.
+Date: 2026-12-12. Status: approved; amended 2026-12-13 after the DigiKnock proof run (floor, `moved:` line, harness rules).
 
 ## Goal
 
@@ -24,7 +24,7 @@ The idea came from a prompt someone shared on X with no license. The skill reuse
 | Apps covered in v1 | Web apps through the browser and HTTP APIs. Mobile is measured only through an existing `verify-skill`, and is otherwise listed as unmeasured |
 | Shape | One new skill plus one new adapter field (approach A) |
 | Invocation | `disable-model-invocation: true`, so it never competes with `leo-diagnosing-bugs` for "slow behavior" |
-| Keep rule | Alternating runs; the median beats the baseline by more than the baseline's own spread |
+| Keep rule | Alternating runs; the median beats the baseline by more than its floor, the larger of the baseline's spread and 1% of its median |
 
 Rejected approaches:
 
@@ -82,7 +82,7 @@ If `benchmark-command` is set, run it once and confirm it prints valid metrics. 
 
 ### 2. Noise check
 
-Run `ab-compare` with the baseline as both A and B. If it returns `keep`, the harness is too noisy to judge a change. Raise the run count or fix the cause (cold caches, a shared server, animations) and run it again. The spread of each metric here is that metric's noise floor, reported in the final table.
+Run `ab-compare` with the baseline as both A and B. It passes on `moved: none`; the verdict is not read here, because identical sides almost always print `drop`. A metric named after `moved:` is noise: raise the run count or fix the cause (cold caches, a shared server, animations) and run it again. A metric whose spread is over a quarter of its median cannot be a fix's target. Each metric's floor here is its noise floor, reported in the final table.
 
 ### 3. Rank
 
@@ -122,7 +122,7 @@ Write a before and after table per journey and metric into the log and the PR de
 ### Failures
 
 - The harness will not run (no dev server, no sign-in): fix it or report the exact blocker. Change no code without a baseline.
-- The noise check still returns `keep` after raising the run count twice: stop and report the unstable metric and its suspected cause.
+- The noise check still names a metric after `moved:` after raising the run count twice: stop and report the unstable metric and its suspected cause.
 - A kept change breaks a test or the live check: treat it as a drop, revert it, and log the reason.
 - A candidate changes an interface other repos or services consume: write it in the log with a recommendation and ask before doing it. A candidate that touches a `Risk areas` entry goes through `leo-grilling` first.
 - A candidate changes what the user sees in a way they may not want, such as a new loading state: batch these into one question to the user.
@@ -139,7 +139,8 @@ ab-compare <runs> <target-metric> '<cmd-a>' '<cmd-b>'
 
 - Runs `cmd-a` and `cmd-b` alternately, A then B, `runs` times each. Each run prints one JSON line of numeric metrics.
 - Lower is better for every metric. Spread is the range (max minus min) of the A runs for that metric in this call.
-- Prints one line per metric with median A, median B, spread, and delta, then `verdict: keep` or `verdict: drop`. Keep means the target's median B is below median A by more than its spread, and no other metric's median B is above median A by more than its spread. A drop names the target or the metric that got worse.
+- A metric's floor is the larger of its spread and 1% of median A, so a metric with zero spread, such as a byte count, does not veto a win over a change of a few bytes.
+- Prints one line per metric with median A, median B, spread, delta and floor, then `moved:` with every metric whose delta is past its floor in either direction (or `none`), then `verdict: keep` or `verdict: drop`. Keep means the target's median B is below median A by more than its floor, and no other metric's median B is above median A by more than its floor. A drop names the target or the metric that got worse.
 - Exit codes: 0 for keep, 1 for drop, 2 for a usage or run error.
 - A command that exits non-zero or prints a line that is not JSON exits 2 with the run number and that command's output. A metric present on one side only exits 2.
 
@@ -149,6 +150,8 @@ ab-compare <runs> <target-metric> '<cmd-a>' '<cmd-b>'
 
 - Identical A and B print `drop` (the noise check case).
 - A target improvement well past the spread prints `keep`.
+- A change inside 1% of the median is not a move, even with zero spread, and a target gain that small is a `drop`.
+- `moved:` lists every metric past its floor in either direction, and prints `none` for identical sides.
 - A target win with another metric worse past its spread prints `drop` and names that metric.
 - Runs alternate A, B, A, B, checked through a log the fake commands append to.
 - A command that exits non-zero, or prints text that is not JSON, exits 2 with the run number and output.

@@ -558,3 +558,14 @@ After the PR merges, point the link at the main checkout:
 ```bash
 ln -sfn /Users/leosantos/Git/leo-skills/plugins/leo/skills/leo-performance-tuning ~/.claude/skills/leo-performance-tuning
 ```
+
+### Task 6 results (2026-12-13)
+
+Ran `/leo-performance-tuning list` on the DigiKnock portal in worktree `perf-tuning-proof-5a092f`. Outputs, all uncommitted there: the log `.agents/plans/performance-tuning-2026-12-13.md` (9 ranked candidates), the harness `apps/portal/bench/journeys.ts` (built on the existing bench's recorder and seed), and a `benchmark-command` line in `.agents/leo.md`. `git status` showed no app source change. Servers, seed and lock were torn down.
+
+Noise check, 5 runs, 23 metrics: `verdict: drop`, and no metric's delta passed its spread (largest: `save_template_ms`, delta 49, spread 315). Top candidates: the template save calls `router.refresh()` and refetches a 493 KB editor payload; that payload carries every photo inline as base64 (491 KB); list rows prefetch each row's page (18 requests per list). Unmeasured: renders (the counter read 0) and per-endpoint API metrics (the journeys call no REST endpoint).
+
+The run reported 25 points of unclear or wrong skill text. Fixed in `fix(performance-tuning)`:
+- `ab-compare`: a floor of the larger of the spread and 1% of median A, so a metric with zero spread cannot veto a win over a few bytes; a `moved:` line, because an identical A/A comparison prints `drop` almost always and the verdict cannot tell a quiet harness from a noisy one; usage text names integers or plain decimals and says to keep stderr.
+- `SKILL.md`: the noise check passes on `moved: none`; a metric whose spread is over a quarter of its median cannot be a target; `BENCH_URL` is required; per-journey metric names; a headless-browser script as the driver; reuse an existing benchmark; a journeys fallback; settle measured with a `MutationObserver`; a render counter must read above 0 once; API metrics only for an HTTP API; per-request detail on stderr; setup outside the command, fresh state per run, varied inputs that do not repeat every second run; `install` first, no correctness baseline for `list`; servers as background tasks with their own pid files; sign-in through saved browser storage state; a teardown step `list` also runs; the noise check's A medians are the baseline.
+- Not a defect: `leo-setup` had no `benchmark-command` in the run, because DigiKnock loads `leo-setup` from `main`, which gets the field when this branch merges.

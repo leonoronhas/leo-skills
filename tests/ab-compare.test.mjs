@@ -34,7 +34,8 @@ test('identical A and B is a drop, as the noise check needs', () => {
     const r = compare(['3', 'ms', fake(dir, 'a', [line, line, line]), fake(dir, 'b', [line, line, line])])
     assert.equal(r.code, 1, r.out)
     assert.match(r.out, /verdict: drop/)
-    assert.match(r.out, /ms median_a=100 median_b=100 spread=0 delta=0/)
+    assert.match(r.out, /ms median_a=100 median_b=100 spread=0 delta=0 floor=1\n/)
+    assert.match(r.out, /^moved: none$/m)
 })
 
 test('a target win past the spread is a keep', () => {
@@ -43,7 +44,8 @@ test('a target win past the spread is a keep', () => {
     const b = [json({ ms: 50, bytes: 1000 }), json({ ms: 55, bytes: 1000 }), json({ ms: 52, bytes: 1000 })]
     const r = compare(['3', 'ms', fake(dir, 'a', a), fake(dir, 'b', b)])
     assert.equal(r.code, 0, r.out)
-    assert.match(r.out, /ms median_a=105 median_b=52 spread=10 delta=-53/)
+    assert.match(r.out, /ms median_a=105 median_b=52 spread=10 delta=-53 floor=10\n/)
+    assert.match(r.out, /^moved: ms$/m)
     assert.match(r.out, /verdict: keep ms/)
 })
 
@@ -53,7 +55,7 @@ test('a target win inside the spread is a drop', () => {
     const b = [json({ ms: 110 }), json({ ms: 115 }), json({ ms: 100 })]
     const r = compare(['3', 'ms', fake(dir, 'a', a), fake(dir, 'b', b)])
     assert.equal(r.code, 1, r.out)
-    assert.match(r.out, /verdict: drop \(ms did not beat its spread\)/)
+    assert.match(r.out, /verdict: drop \(ms did not beat its floor\)/)
 })
 
 test('a target win that makes another metric worse past its spread is a drop naming it', () => {
@@ -62,7 +64,34 @@ test('a target win that makes another metric worse past its spread is a drop nam
     const b = [json({ ms: 50, bytes: 1200 }), json({ ms: 50, bytes: 1200 }), json({ ms: 50, bytes: 1200 })]
     const r = compare(['3', 'ms', fake(dir, 'a', a), fake(dir, 'b', b)])
     assert.equal(r.code, 1, r.out)
-    assert.match(r.out, /verdict: drop \(bytes worse by 200, spread 0\)/)
+    assert.match(r.out, /verdict: drop \(bytes worse by 200, floor 10\)/)
+})
+
+test('a change inside 1% of the median is not a move, even with zero spread', () => {
+    const dir = fresh()
+    const a = [json({ ms: 100, bytes: 1000 }), json({ ms: 100, bytes: 1000 }), json({ ms: 100, bytes: 1000 })]
+    const b = [json({ ms: 50, bytes: 1005 }), json({ ms: 50, bytes: 1005 }), json({ ms: 50, bytes: 1005 })]
+    const r = compare(['3', 'ms', fake(dir, 'a', a), fake(dir, 'b', b)])
+    assert.equal(r.code, 0, r.out)
+    assert.match(r.out, /^moved: ms$/m)
+    assert.match(r.out, /verdict: keep ms/)
+})
+
+test('a target gain inside 1% of the median is a drop', () => {
+    const dir = fresh()
+    const a = [json({ bytes: 1000 }), json({ bytes: 1000 }), json({ bytes: 1000 })]
+    const b = [json({ bytes: 995 }), json({ bytes: 995 }), json({ bytes: 995 })]
+    const r = compare(['3', 'bytes', fake(dir, 'a', a), fake(dir, 'b', b)])
+    assert.equal(r.code, 1, r.out)
+    assert.match(r.out, /verdict: drop \(bytes did not beat its floor\)/)
+})
+
+test('moved lists every metric past its floor in either direction', () => {
+    const dir = fresh()
+    const a = [json({ ms: 100, bytes: 1000, requests: 10 }), json({ ms: 100, bytes: 1000, requests: 10 }), json({ ms: 100, bytes: 1000, requests: 10 })]
+    const b = [json({ ms: 100, bytes: 900, requests: 12 }), json({ ms: 100, bytes: 900, requests: 12 }), json({ ms: 100, bytes: 900, requests: 12 })]
+    const r = compare(['3', 'ms', fake(dir, 'a', a), fake(dir, 'b', b)])
+    assert.match(r.out, /^moved: bytes requests$/m)
 })
 
 test('runs alternate A, B, A, B', () => {
