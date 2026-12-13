@@ -57,6 +57,13 @@ Diff against `base-branch` and count changed lines. Under 50: run only N+1 and P
 - [ ] Cache written directly after a mutation with no invalidation of the derived queries
 - [ ] Cacheable responses missing cache headers
 
+### Requests and payloads
+
+- [ ] Data sent for UI the user has not opened: a closed dialog or drawer, a collapsed panel, unused fields or translations, or full records where the screen shows a preview. Load it when the UI opens, or send a preview and fetch detail on demand
+- [ ] Polling or refetching that keeps running while the tab or screen is hidden, and fetches for a closed picker or tab
+- [ ] Independent requests awaited one after another where they could be issued together
+- [ ] A save, create or delete that blocks the UI until a full list refetch returns, where patching the local cache and refetching in the background would do; the derived queries are still invalidated, per Caching
+
 ### Missing indexes
 
 - [ ] A new filter, join, or sort on a column that no index covers
