@@ -41,35 +41,9 @@ List both, with these exact descriptions, and ask which to do. Then do only thos
 
 Change nothing yet. First run this skill's `scripts/outcomes <base-branch>` and put its numbers at the top of the list, beside the last run's: how often landed work was reverted, or fixed within a week.
 
-Go through the codebase asking one thing: **should these pieces change together?** Write down every place the code gets the answer wrong, in the form of the [decision log example](DECISION-LOG-EXAMPLE.md), each with `file:line`. There are three ways to get it wrong.
+Go through the codebase asking one thing: **should these pieces change together?** Write down every place the code gets the answer wrong, in the form of the [decision log example](DECISION-LOG-EXAMPLE.md), each with `file:line`.
 
-**Hidden links:** pieces that must change together, where the code doesn't show it.
-
-- Copies of logic or values: change one and the others must change too, but nothing says so.
-- A module that reads a global or file set by another module: change that module and this one breaks, but nothing shows it (self-contained code).
-- A feature split across folders by layer, or related code in different folders: one change needs all of them, but the layout hides that (domain-driven code, colocation).
-- A call order or convention callers just have to know: change it and callers break, but nothing warns them (explicit over implicit).
-
-**Needless links:** pieces tied together that change for different reasons.
-
-- Callers that depend on internals: the internals change for their own reasons, and the callers break anyway (encapsulation).
-- Stable code that imports something more volatile: the stable code has to change whenever the volatile code does (dependency direction).
-- A general function with a parameter only one workflow understands: the function has to change whenever that workflow does (caller vocabulary).
-- A shallow module: its interface changes whenever its internals do, so its callers change with it (deep modules).
-
-**Surplus:** pieces with no reason of their own to change.
-
-- Wrappers: they only change when the thing they wrap does (pass-through wrappers).
-- Extension points and config for things that never vary: nothing will ever change them (speculative generality).
-- Dead code: nothing uses it, so nothing will ever need it to change.
-
-Also write down every **special case**: code that exists for one situation instead of following from how the system works. Each is a requirement the design never accounted for; use them to work out what the system needs to be.
-
-- An `if` for one value
-- A parameter for a specific caller
-- A swallowed exception
-- A retry or sleep
-- A disabled test
+Read [problem-kinds.md](problem-kinds.md) for the three ways to get it wrong (hidden links, needless links, surplus), the special cases to write down too, and tips for working through a large codebase.
 
 ## 3. Redesign from first principles
 
@@ -85,17 +59,7 @@ Before moving code whose behavior no test pins, add characterization tests throu
 
 Remove the special cases the redesign makes unnecessary, and keep the ones the system still needs. Do not hunt for bugs separately; when a structural fix happens to fix one, note it in the log, since it is a behavior change.
 
-If the user chose Comments:
-
-- Remove comments that restate the implementation, like `// sort first so the binary search works`, even when phrased as a why: they have no reason of their own to change.
-- Keep comments about something outside the code, like `// the proxy drops websockets, so we poll`: the code can't show that.
-- Comments that explain a workaround, like `// wait 100ms because the cache isn't ready yet`, go when the redesign removes the problem behind the workaround.
-
-If the user chose Tests, do this last, because tests are your regression safety net. A test should fail on a regression, and only then:
-
-- Remove tests that repeat the implementation: they check the same interpretation against itself.
-- Rewrite tests tied to internals to depend on behavior, so they stop breaking when only the code changes.
-- Remove tests that can't fail: they check nothing.
+If the user chose Comments or Tests, read [comments-and-tests.md](comments-and-tests.md). Do Tests last.
 
 ## 5. Check, and repeat until done
 
@@ -112,11 +76,3 @@ You're done when:
 Prove two outputs equal with a byte compare (`cmp`, a checksum, or the harness's own comparer), not a diff summary: some shells and wrappers summarise `diff`.
 
 Then run `leo-gauntlet` and `leo-finishing-branch`.
-
-## Tips
-
-- Start from a skeleton: script away the function bodies, so the whole codebase fits in context.
-- Have subagents summarize parts of the codebase, so you can reason across all of it at once.
-- Script a dependency graph of what imports what, and rerun it as you go.
-- Look first where leverage is highest.
-- Use `git log` as evidence of how often pieces change and what changes together.
