@@ -52,7 +52,7 @@ Diff against `base-branch` and count changed lines. Under 50: run only N+1 and P
 
 - [ ] The same request issued repeatedly with identical inputs in one view or flow
 - [ ] Missing or unstable cache keys: keys built inline, or missing an input the result depends on
-- [ ] Cache with no expiry or invalidation after a write (stale forever), or expiry so short it refetches on every render or focus
+- [ ] Cache with no expiry or invalidation after a write (stale forever), no size cap or eviction while its keys come from open-ended input, or expiry so short it refetches on every render or focus
 - [ ] Server data held in component state plus an effect instead of a shared query cache
 - [ ] Cache written directly after a mutation with no invalidation of the derived queries
 - [ ] Cacheable responses missing cache headers
