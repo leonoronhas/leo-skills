@@ -27,7 +27,7 @@ Read; do not run. Independent reads may go to subagents.
 | Directories for auth, sessions, permissions, webhooks and secrets; for queries, the data layer, the client bundle and the mobile runtime | `security-paths` and `performance-paths`, as glob lists for `leo-gauntlet`'s path-triggered lanes, suggested from the repo's layout; blank `security-paths` runs the security lane on every diff, inline for a small one that touches no auth, session or permission code, entry point, tenant-scoped query, or dependency manifest or lockfile; listed globs send even a small edit to them through the full lane, but a diff that misses them and every other Security trigger skips it |
 | AGENTS.md, CLAUDE.md | `rules-files`, any standards router, `formatting-owner` (a commit hook or a command), issue-ID pattern, risk areas already named |
 | `docs/adr/`, `CONTEXT.md` | `adr-dir`, `domain-terms` |
-| Lockfiles, framework configs, dependency lists | `data-layer`, `auth`, `vendors`, `frontend-runtime`, `mobile-runtime`, budget and index-check scripts |
+| Lockfiles, framework configs, dependency lists | `data-layer`, `auth`, `vendors`, `frontend-runtime`, `mobile-runtime`, budget, index-check and benchmark scripts |
 | `tsconfig.json` at the root or in any workspace package | Whether the TypeScript standards step below applies |
 
 A value found in two places that disagree is a question, not a pick.
@@ -198,6 +198,7 @@ Project facts for leo-* skills. Written by `leo-setup`; edit freely. Leave a fie
 - mobile-runtime:
 - bundle-budget-command:
 - index-check-command:
+- benchmark-command:
 
 ## Live check
 - dev-url:
