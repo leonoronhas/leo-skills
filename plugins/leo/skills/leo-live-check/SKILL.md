@@ -9,7 +9,7 @@ description: Use to prove a customer-facing change works in the running app befo
 
 **Adapter:** read `.agents/leo.md` first; if it is missing, run `leo-setup`.
 
-Fields used: `dev`, `dev-url`, `login`, `customer-facing`, `verify-skill`, `base-branch`. If `dev-url` is blank, ask the user for it; if none is given, end with `result: fail` and say why.
+Fields used: `dev`, `dev-url`, `login`, `customer-facing`, `verify-skill`, `base-branch`. If `dev-url` is blank, ask the user; if none is given, end with `result: fail` and say why.
 
 ## Rules
 
@@ -21,13 +21,9 @@ Fields used: `dev`, `dev-url`, `login`, `customer-facing`, `verify-skill`, `base
 
 1. **Fingerprint.** Compute it now with the `leo-gauntlet` skill's `scripts/live-fingerprint <base-branch> <customer-facing entries, quoted>`. With no entries, pass only the base branch so the whole diff is hashed.
 
-2. **List what to exercise.** Read the diff. Write down each changed customer-facing behavior and the observable result that proves it.
-When `verify-skill` is set, use that skill's Launch, Doctor, Drive, Evidence, and Cleanup sections for steps 3, 4, and 7, and its feature map for step 2.
+2. **List what to exercise.** Read the diff. Write down each changed customer-facing behavior and the observable result that proves it. When `verify-skill` is set, use its feature map here, and its Launch, Doctor, Drive, Evidence, and Cleanup sections for steps 3, 4, and 7.
 
-3. **Server.** Each worktree runs at most one dev server, on its own port from `scripts/dev-port`, so sessions do not pile up servers. The URL is `dev-url` with its port replaced by that one.
-   - If `$(git rev-parse --git-dir)/dev-server.pid` names a live process and the URL answers, an earlier run here started it: reuse it and stop it in step 7. If the URL does not answer, the pid may belong to an unrelated process: delete the file and leave that process alone.
-   - Otherwise request the URL. Any HTTP response below 500 means a server you did not start is running: reuse it, and do not stop it later.
-   - Otherwise run `PORT=<port>` plus the `dev` command in the background, output to a log file, write its pid to `dev-server.pid`, and poll the URL every 2 seconds. If the server ignores `PORT` and answers only on `dev-url`'s own port, use `dev-url`. If nothing has answered after 120 seconds, stop the server and end with `result: fail`, quoting the last 40 lines of the log.
+3. **Server.** Read `server.md` for the reuse-or-start procedure. If nothing has answered after 120 seconds, stop the server and end with `result: fail`, quoting the last 40 lines of the log.
 4. **Exercise.** Drive each listed behavior through the browser tool you have, or HTTP requests if you have none. Follow the changed path end to end, plus the nearest failure path (invalid input, empty state). Capture per behavior a screenshot or the response, and the result.
 5. **Errors.** Read browser console messages and the server log (the one you started, or the terminal output you can see). An error caused by the change fails the check. Note unrelated errors that already existed; do not fail on them.
 6. **Login.** If a behavior needs a session, follow `login`, except ask the user to sign in rather than typing a password, and keep running the unauthenticated behaviors while you wait. If no session appears, list the authenticated behaviors as unchecked and end with `result: fail`.
@@ -36,9 +32,7 @@ When `verify-skill` is set, use that skill's Launch, Doctor, Drive, Evidence, an
 
 ## Output
 
-Per behavior: what you did, the evidence (screenshot path or response), pass or fail. Then console and server errors found. List anything unexercised as unchecked.
-
-`result: pass` requires every listed behavior exercised and passing, and no error caused by the change.
+Per behavior: what you did, the evidence (screenshot path or response), pass or fail. Then console and server errors found, and anything unexercised as unchecked. `result: pass` requires every listed behavior exercised and passing, and no error caused by the change.
 
 The last line of your output is exactly one of:
 
@@ -47,4 +41,4 @@ live-check fingerprint: <hash> result: pass
 live-check fingerprint: <hash> result: fail
 ```
 
-`<hash>` is the step 1 fingerprint. Also write the full output to `.agents/gauntlet/live-<hash>.txt`, creating the directory with its self-ignoring `.gitignore` if needed. `leo-gauntlet` reads that file to skip a repeat run, so the result survives a restarted session.
+`<hash>` is the step 1 fingerprint. Also write the full output to `.agents/gauntlet/live-<hash>.txt`, creating the directory with its self-ignoring `.gitignore` if needed: `leo-gauntlet` reads it to skip a repeat run, so the result survives a restarted session.
