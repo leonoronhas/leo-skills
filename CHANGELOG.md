@@ -6,7 +6,7 @@ Every change to `plugins/` bumps the version in `plugins/leo/.claude-plugin/plug
 
 ### Changed
 
-- `leo-gauntlet`: a confirmed bug is never a judgment call, even when its fix involves a choice. The gauntlet fixes it the smallest way that removes the failure and names the choice in the report. Judgment calls are now only findings where the current behavior may be what was meant: a product or design choice, a security tradeoff, an ambiguous requirement. Before, "behavior change" counted, and every bug fix changes behavior.
+- `leo-gauntlet`: a bug is never a judgment call, even when its fix involves a choice. The gauntlet fixes it the smallest way that removes the failure and names the choice in the report. Judgment calls are now only findings where the current behavior may be what was meant: a product or design choice, an auth or access rule, a security tradeoff, an ambiguous requirement. Such a finding stays a judgment call even when a verifier confirms it. Before, "behavior change" counted, and every bug fix changes behavior.
 - `leo-code-review`: a race, a swallowed or mistranslated error, or input the code accepts but should refuse is at least `medium`.
 - `leo-security-review` and `leo-performance-review` use `leo-code-review`'s severity definitions.
 - Recall eval, small samples. This version ran 3 times per case; the v0.7.1 control ran twice.
