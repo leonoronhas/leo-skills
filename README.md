@@ -91,7 +91,7 @@ A stage that cannot run is reported `not run: <reason>` and fails the result. On
 **Auto-fix limits**
 
 - Fixes confirmed findings only: the agent reads the code and reproduces or traces each finding first.
-- Judgment calls (design, security tradeoff, behavior change, ambiguous requirement) are reported, never fixed.
+- Judgment calls (the current behavior may be what was meant: a design choice, an auth or access rule, a security tradeoff, an ambiguous requirement) are reported, never fixed. A bug is never a judgment call, even when its fix involves a choice.
 - Behavior fixes go through `leo-tdd`: failing test first.
 - At most 2 rounds. Findings still open after round 2 go in the report.
 - Never commits, pushes, or stages. Every edit is listed in the report.

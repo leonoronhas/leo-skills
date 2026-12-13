@@ -2,6 +2,17 @@
 
 Every change to `plugins/` bumps the version in `plugins/leo/.claude-plugin/plugin.json` and adds an entry here, newest first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/). Before 1.0.0, a minor bump may remove or rename skills.
 
+## [0.12.0] - 2026-12-13
+
+### Changed
+
+- `leo-gauntlet`: a bug is never a judgment call, even when its fix involves a choice. The gauntlet fixes it the smallest way that removes the failure and names the choice in the report. Judgment calls are now only findings where the current behavior may be what was meant: a product or design choice, an auth or access rule, a security tradeoff, an ambiguous requirement. Such a finding stays a judgment call even when a verifier confirms it. Before, "behavior change" counted, and every bug fix changes behavior.
+- `leo-code-review`: a race, a swallowed or mistranslated error, or input the code accepts but should refuse is at least `medium`.
+- `leo-security-review` and `leo-performance-review` use `leo-code-review`'s severity definitions.
+- Recall eval, small samples. This version ran 3 times per case; the v0.7.1 control ran twice.
+  - Small-diff set (5 bugs, 3 clean): final recall rose from 1/5 on 0.11.1 to 2.33/5. The control scores 1.5/5 and flags 1 clean case; this version flags none. Verdict: PASS. Two runs were left at the spend cap.
+  - Held-out set (6 bugs, 3 clean): final recall rose from 1.67/6 to 2.33/6. The control scores 2.5/6 and flags 2 clean cases; this version flags none. Verdict: INCONCLUSIVE. One clean run returned no findings block and was not scored.
+
 ## [0.11.1] - 2026-12-12
 
 ### Fixed
