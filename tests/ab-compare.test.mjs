@@ -142,3 +142,41 @@ test('fewer than 3 runs, or the wrong argument count, exits 2', () => {
     assert.equal(compare(['x', 'ms', 'true', 'true']).code, 2)
     assert.equal(compare(['3', 'ms', 'true']).code, 2)
 })
+
+test('--may-rise lets the named metrics rise, so a fix that defers a load is a keep', () => {
+    const dir = fresh()
+    const before = json({ page_bytes: 493120, dialog_bytes: 0, dialog_requests: 0, rx_bytes: 493120, requests: 5 })
+    const after = json({ page_bytes: 41870, dialog_bytes: 452000, dialog_requests: 1, rx_bytes: 493870, requests: 6 })
+    const r = compare(['--may-rise', 'dialog_bytes,dialog_requests,requests', '3', 'page_bytes',
+        fake(dir, 'a', [before, before, before]), fake(dir, 'b', [after, after, after])])
+    assert.equal(r.code, 0, r.out)
+    assert.match(r.out, /^moved: dialog_bytes dialog_requests page_bytes requests$/m)
+    assert.match(r.out, /verdict: keep page_bytes/)
+})
+
+test('with --may-rise, a metric it does not name still vetoes the keep', () => {
+    const dir = fresh()
+    const before = json({ page_bytes: 500000, dialog_bytes: 0, requests: 1 })
+    const after = json({ page_bytes: 50000, dialog_bytes: 450000, requests: 2 })
+    const r = compare(['--may-rise', 'dialog_bytes', '3', 'page_bytes',
+        fake(dir, 'a', [before, before, before]), fake(dir, 'b', [after, after, after])])
+    assert.equal(r.code, 1, r.out)
+    assert.match(r.out, /verdict: drop \(requests worse by 1, floor 0.01\)/)
+})
+
+test('a --may-rise name the output does not have exits 2, so a typo cannot pass silently', () => {
+    const dir = fresh()
+    const line = json({ page_bytes: 1000, dialog_bytes: 0 })
+    const r = compare(['--may-rise', 'dialog_byte', '3', 'page_bytes',
+        fake(dir, 'a', [line, line, line]), fake(dir, 'b', [line, line, line])])
+    assert.equal(r.code, 2, r.out)
+    assert.match(r.out, /--may-rise metric dialog_byte not in output/)
+})
+
+test('a run that prints no metrics line shows its stderr', () => {
+    const line = json({ ms: 1 })
+    const dir = fresh()
+    const r = compare(['3', 'ms', 'echo "seed $(echo failed)" >&2; echo ready', fake(dir, 'b', [line, line, line])])
+    assert.equal(r.code, 2, r.out)
+    assert.match(r.out, /seed failed/)
+})

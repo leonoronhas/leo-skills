@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Usage: ab-compare <runs> <target-metric> '<cmd-a>' '<cmd-b>'
+# Usage: ab-compare [--may-rise <metric>,...] <runs> <target-metric> '<cmd-a>' '<cmd-b>'
 #
 # Runs cmd-a and cmd-b alternately (A, B, A, B, ...), <runs> times each. The
 # last non-empty stdout line of each run is one flat JSON object whose values
@@ -9,11 +9,18 @@
 # A) and the floor: the larger of the spread and 1% of median A.
 # moved: every metric whose delta is past its floor in either direction.
 # keep: the target's median B is below median A by more than its floor, and
-# no other metric's median B is above median A by more than its floor.
+# no other metric's median B is above median A by more than its floor, except
+# those named in --may-rise: the metrics a fix moves cost into, such as a
+# dialog that now loads its data when it opens.
 # Exit: 0 keep, 1 drop, 2 usage or run error.
 set -euo pipefail
 
-(($# == 4)) || { echo "usage: ab-compare <runs> <target-metric> <cmd-a> <cmd-b>" >&2; exit 2; }
+may_rise=""
+if (($# == 6)) && [[ $1 == --may-rise ]]; then
+    may_rise=$2
+    shift 2
+fi
+(($# == 4)) || { echo "usage: ab-compare [--may-rise <metric>,...] <runs> <target-metric> <cmd-a> <cmd-b>" >&2; exit 2; }
 runs=$1 target=$2 cmd_a=$3 cmd_b=$4
 if ! [[ $runs =~ ^[1-9][0-9]*$ ]] || ((runs < 3)); then
     echo "ab-compare: runs must be a whole number of at least 3" >&2
@@ -53,7 +60,7 @@ measure() {
             }
         }' >>"$data"; then
         echo "ab-compare: run $i ($side) printed no metrics line: $cmd" >&2
-        cat "$out" >&2
+        cat "$out" "$err" >&2
         exit 2
     fi
 }
@@ -63,16 +70,21 @@ for ((i = 1; i <= runs; i++)); do
     measure b "$cmd_b" "$i"
 done
 
-awk -v runs="$runs" -v target="$target" '
+awk -v runs="$runs" -v target="$target" -v may_rise="$may_rise" '
     { count[$1, $2]++; v[$1, $2, count[$1, $2]] = $3 + 0; seen[$2] = 1 }
-    function median(side, name,    n, i, j, t, a) {
-        n = count[side, name]
-        for (i = 1; i <= n; i++) a[i] = v[side, name, i]
+    function sort_in_place(a, n,    i, j, t) {
         for (i = 2; i <= n; i++) {
             t = a[i]
             for (j = i - 1; j >= 1 && a[j] > t; j--) a[j + 1] = a[j]
             a[j + 1] = t
         }
+    }
+    function abs(x) { return x < 0 ? -x : x }
+    function append(list, item) { return list (list == "" ? "" : "; ") item }
+    function median(side, name,    n, i, a) {
+        n = count[side, name]
+        for (i = 1; i <= n; i++) a[i] = v[side, name, i]
+        sort_in_place(a, n)
         return n % 2 ? a[(n + 1) / 2] : (a[n / 2] + a[n / 2 + 1]) / 2
     }
     function spread(name,    i, lo, hi, x) {
@@ -85,7 +97,12 @@ awk -v runs="$runs" -v target="$target" '
         return hi - lo
     }
     END {
+        split(may_rise, names, ",")
+        for (i in names) allowed[names[i]] = 1
         if (!(target in seen)) { print "ab-compare: target metric " target " not in output" > "/dev/stderr"; exit 2 }
+        for (name in allowed) {
+            if (!(name in seen)) { print "ab-compare: --may-rise metric " name " not in output" > "/dev/stderr"; exit 2 }
+        }
         for (name in seen) {
             if (count["a", name] != runs || count["b", name] != runs) {
                 print "ab-compare: metric " name " missing from some runs" > "/dev/stderr"
@@ -97,21 +114,17 @@ awk -v runs="$runs" -v target="$target" '
         for (name in seen) {
             ma = median("a", name); mb = median("b", name); sp = spread(name); d = mb - ma
             fl = sp
-            if (0.01 * (ma < 0 ? -ma : ma) > fl) fl = 0.01 * (ma < 0 ? -ma : ma)
+            if (0.01 * abs(ma) > fl) fl = 0.01 * abs(ma)
             printf "%s median_a=%.10g median_b=%.10g spread=%.10g delta=%.10g floor=%.10g\n", name, ma, mb, sp, d, fl | "sort"
-            if (d > fl || -d > fl) moved[++n] = name
+            if (abs(d) > fl) moved[++n] = name
             if (name == target) {
-                if (!(-d > fl)) reason = reason (reason == "" ? "" : "; ") target " did not beat its floor"
-            } else if (d > fl) {
-                reason = reason (reason == "" ? "" : "; ") sprintf("%s worse by %.10g, floor %.10g", name, d, fl)
+                if (!(-d > fl)) reason = append(reason, target " did not beat its floor")
+            } else if (d > fl && !(name in allowed)) {
+                reason = append(reason, sprintf("%s worse by %.10g, floor %.10g", name, d, fl))
             }
         }
         close("sort")
-        for (i = 2; i <= n; i++) {
-            t = moved[i]
-            for (j = i - 1; j >= 1 && moved[j] > t; j--) moved[j + 1] = moved[j]
-            moved[j + 1] = t
-        }
+        sort_in_place(moved, n)
         line = ""
         for (i = 1; i <= n; i++) line = line (i > 1 ? " " : "") moved[i]
         print "moved: " (n ? line : "none")
