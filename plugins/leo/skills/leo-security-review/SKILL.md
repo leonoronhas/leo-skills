@@ -25,7 +25,7 @@ The `SEC-NNN` IDs below are typescript-standards IDs. Cite them only when `rule-
 
 ## Delegation
 
-As a `leo-gauntlet` Security lane, read every triggered section yourself in one pass and spawn no subagents.
+When `leo-gauntlet` spawned you as its Security lane, read every triggered section yourself in one pass and spawn no subagents; for a full diff the orchestrator never runs this review itself (`leo-gauntlet` Stage 2).
 
 Outside a lane, sections 1-8, 10 and 11 are independent reads and may run as parallel subagents. Each returns candidate evidence (`file:line`, what it saw); severity, confidence, and the final list stay with you.
 
