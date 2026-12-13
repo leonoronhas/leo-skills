@@ -2,6 +2,13 @@
 
 Every change to `plugins/` bumps the version in `plugins/leo/.claude-plugin/plugin.json` and adds an entry here, newest first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/). Before 1.0.0, a minor bump may remove or rename skills.
 
+## [0.14.1] - 2026-12-13
+
+### Changed
+
+- `leo-gauntlet` and `leo-mode`: the notes on spawning fresh reviewers no longer point at an internal plan.
+- Release notes describe what changed, without internal eval results.
+
 ## [0.14.0] - 2026-12-13
 
 ### Changed
@@ -9,7 +16,6 @@ Every change to `plugins/` bumps the version in `plugins/leo/.claude-plugin/plug
 - `leo-code-review`: a cache, list or queue that outlives the request or screen that filled it, gains an entry for each new user, request, id or other open-ended input, and is never capped or cleared is at least `medium`. Through 0.12.0, reviewers in every version found such growth and almost always rated it `low`, so it was rarely fixed. A collection over a fixed key set is not covered.
 - `leo-performance-review`: the cache check also asks for a size cap or eviction when the keys come from open-ended input. Like the other cache checks, it runs on full-size diffs only.
 - `leo-gauntlet`: findings use `leo-code-review`'s severity definitions, inline reviews of small diffs included. Before, the inline path named the four levels without their definitions, so it kept rating the growth `low`. Capping, expiring or clearing state is a judgment call when dropping an entry would let a blocked, counted or used value through again or lose an audit record (lockout or rate-limit counters, nonces, replay or used-token ids, deny lists), even when the growth is also a bug, so the auto-fix never weakens a control on its own.
-- Recall eval against 0.12.0, which ran 3 times per case. Small diff reviewed inline, on the shipped text: the growing cache was fixed in 5 of 6 runs, against 0 of 3. Full-size diff, on the text before the last review wording: fixed in both scored runs, against 1 of 3; a third run returned no findings block. Clean cases: none flagged by the scorer on either version (4 cases); one run marked an unrelated test-design `medium` to fix. Small samples; the other bug cases were not rerun.
 
 ## [0.13.0] - 2026-12-13
 
@@ -31,16 +37,12 @@ Every change to `plugins/` bumps the version in `plugins/leo/.claude-plugin/plug
 - `leo-gauntlet`: a bug is never a judgment call, even when its fix involves a choice. The gauntlet fixes it the smallest way that removes the failure and names the choice in the report. Judgment calls are now only findings where the current behavior may be what was meant: a product or design choice, an auth or access rule, a security tradeoff, an ambiguous requirement. Such a finding stays a judgment call even when a verifier confirms it. Before, "behavior change" counted, and every bug fix changes behavior.
 - `leo-code-review`: a race, a swallowed or mistranslated error, or input the code accepts but should refuse is at least `medium`.
 - `leo-security-review` and `leo-performance-review` use `leo-code-review`'s severity definitions.
-- Recall eval, small samples. This version ran 3 times per case; the v0.7.1 control ran twice.
-  - Small-diff set (5 bugs, 3 clean): final recall rose from 1/5 on 0.11.1 to 2.33/5. The control scores 1.5/5 and flags 1 clean case; this version flags none. Verdict: PASS. Two runs were left at the spend cap.
-  - Held-out set (6 bugs, 3 clean): final recall rose from 1.67/6 to 2.33/6. The control scores 2.5/6 and flags 2 clean cases; this version flags none. Verdict: INCONCLUSIVE. One clean run returned no findings block and was not scored.
 
 ## [0.11.1] - 2026-12-12
 
 ### Fixed
 
 - `leo-gauntlet` runs its review lanes again on a full diff. Since 0.8.0, an orchestrator that ruled a diff `scale: full` often reviewed it alone in one pass. Two rules pushed it there: the shared subagent rule says to do the work yourself by default, and `leo-code-review` told the Code lane to run its lenses itself rather than as a fresh agent. Now every lane that runs is its own subagent. The subagent rule, `leo-code-review` and `leo-mode` all name that exception.
-- Recall eval, one run per case, small samples. The held-out set has 6 bugs and 3 clean cases. Final recall there went from 1.5/6 on 0.10.1 to 3/6, with no clean case flagged. The v0.7.1 control scores 2.5/6 and flags 2 of 3 clean cases. On the small-diff set (5 bugs, 3 clean) final recall matches the control at 2/5, and 0 clean cases are flagged against the control's 2 of 3. These runs were measured before the `leo-code-review` change in this release.
 
 ## [0.11.0] - 2026-12-12
 
@@ -48,13 +50,12 @@ Every change to `plugins/` bumps the version in `plugins/leo/.claude-plugin/plug
 
 - `leo-gauntlet`: a blank `security-paths` no longer rules out the small path. A small diff still gets the full lanes when it touches auth, session or permission code, an entry point, a query scoped to one tenant, or a dependency manifest or lockfile. Otherwise Security covers it through the inline pass, which now adds `leo-performance-review`'s checks when the Performance lane would run. Listing `security-paths` globs sends even a small edit to them through the full lane, but a diff that misses them and every other Security trigger then skips it.
 - `live-fingerprint --field` prints `closed` instead of `run` when the base cannot be read, has no adapter, or is HEAD on an unmerged branch. The lane still runs on every diff, and no diff is small.
-- Scored on one project's last 50 merges: 25 met every small-path condition but size, and 16 of those were over 50 lines, so the cap stays. Of the 9 left, none was fixed forward later, and about 5 stay small once the new exclusions apply. One earlier 23-line merge that would also be small was fixed forward: a test helper imported a server-only module.
 
 ## [0.10.1] - 2026-12-12
 
 ### Fixed
 
-- The gauntlet no longer drops bugs it found. `leo-code-review` defines `medium` by consequence: in some case a user sees a wrong result, data ends up wrong, or a failure or outage is mishandled. `low` is only for wording, style or a missing test. `leo-gauntlet` dismisses a `medium` only when the code shows the failure cannot happen, never lowers a finding's severity, and fixes a confirmed `medium`. In the recall eval (two passes over 12 known bugs), final recall went from 1.5 to 2.5 and false flags from 1/5 to 0/5.
+- The gauntlet no longer drops bugs it found. `leo-code-review` defines `medium` by consequence: in some case a user sees a wrong result, data ends up wrong, or a failure or outage is mishandled. `low` is only for wording, style or a missing test. `leo-gauntlet` dismisses a `medium` only when the code shows the failure cannot happen, never lowers a finding's severity, and fixes a confirmed `medium`.
 
 ## [0.10.0] - 2026-12-12
 
