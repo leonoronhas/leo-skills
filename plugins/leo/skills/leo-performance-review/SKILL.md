@@ -15,7 +15,7 @@ When `standards-router` in `.agents/leo.md` is set, read it, load only the files
 
 ## Overview
 
-Runtime performance of the diff: what it makes slower, larger, or more expensive under real data, counting only what the diff adds or worsens. Cleanup is `leo-simplify`, correctness `leo-code-review`, security `leo-security-review`.
+What the diff makes slower, larger, or more expensive under real data, counting only what it adds or worsens. Cleanup is `leo-simplify`, correctness `leo-code-review`, security `leo-security-review`.
 
 Read `data-layer`, `frontend-runtime`, and `mobile-runtime` under Stack in `.agents/leo.md` to know which checks apply; skip a check whose stack is absent.
 
@@ -89,25 +89,13 @@ Only when `mobile-runtime` is set.
 
 ## Rule IDs
 
-When `rule-id-convention` names the typescript-standards IDs (`NODE-NNN`, `REACT-NNN`), these checks map to:
-
-| Check | Rule |
-|---|---|
-| Server hot path: CPU-heavy work | `NODE-009` |
-| Server hot path: buffering | `NODE-010` |
-| Server hot path: transaction across external call | `NODE-020` |
-| Caching: server state in a query cache | `REACT-008` |
-| Stable list keys | `REACT-010` |
-| Memoize only what is measured | `REACT-011` |
-| Bundle: lazy heavy surfaces | `REACT-017` |
-
-For any other convention, cite its own IDs per the Standards section.
+Read `rule-ids.md` when `rule-id-convention` names the typescript-standards IDs (`NODE-NNN`, `REACT-NNN`); for any other convention, cite its own IDs per the Standards section.
 
 ## Findings
 
 Same shape as `leo-code-review`, one line each: `file:line, severity (blocker/high/medium/low), confidence 0-100, failure scenario`, with severity as `leo-code-review` defines it.
 
-The failure scenario names the data size or load that hurts and what the user or system sees, e.g. "1 query per row; 500 customers means 501 round trips on page load". A finding without one is not a finding. Measured numbers beat estimates; say which you have.
+The failure scenario names the data size or load that hurts and what the user or system sees, e.g. "1 query per row; 500 customers means 501 round trips on page load"; without one it is not a finding. Measured numbers beat estimates; say which you have.
 
 Rank by severity. Drop style opinions and speculative micro-optimizations.
 
@@ -118,4 +106,4 @@ Rank by severity. Drop style opinions and speculative micro-optimizations.
 ## Integration
 
 - Runs as the performance stage of `leo-gauntlet`; standalone: "performance review this PR"
-- Complements `leo-code-review` and `leo-security-review` (different axes)
+- Complements `leo-code-review` and `leo-security-review`
