@@ -53,7 +53,7 @@ A repo rule beats a general smell. Skip anything `lint` or `typecheck` already e
 
 ### 4. Run the lenses
 
-Run all three lenses in one pass over the diff, the untracked files and the commit list. As `leo-gauntlet`'s Code lane you are already the lane's own agent: run them yourself and spawn no other agent. Standalone, run them yourself too, since a fresh agent would rebuild context you already hold; only a diff too large for one pass goes to one fork per lens, and a fork inherits your context.
+Run all three lenses in one pass over the diff, the untracked files and the commit list. When `leo-gauntlet` spawned you as its Code lane, run them yourself and spawn no other agent; for a full diff the orchestrator never runs them itself (`leo-gauntlet` Stage 2). Standalone, run them yourself too, since a fresh agent would rebuild context you already hold; only a diff too large for one pass goes to one fork per lens, and a fork inherits your context.
 
 **Bugs lens.** Does the code do what it means to, on every input and path? Read the code the diff touches in full.
 
