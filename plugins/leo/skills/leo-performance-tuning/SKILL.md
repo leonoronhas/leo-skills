@@ -35,18 +35,9 @@ A diff review is `leo-performance-review`. A regression with a known start is `l
 
 ## 1. Harness
 
-If `benchmark-command` is set, serve, seed and sign in as the last run's log says, run `export BENCH_URL=<url>; <benchmark-command>` once, and confirm it prints one JSON line of numeric metrics, with the `rx_bytes`, `tx_bytes` and `requests` totals for a web app. Otherwise build one. If the repo already has a benchmark or end-to-end flows, wrap or reuse them so they print the shape below; do not build a second one beside them.
+If `benchmark-command` is set, serve, seed and sign in as the last run's log says, run `export BENCH_URL=<url>; <benchmark-command>` once, and confirm it prints one JSON line of numeric metrics, with the `rx_bytes`, `tx_bytes` and `requests` totals for a web app. Otherwise build one. If the repo already has a benchmark or end-to-end flows, wrap or reuse them so they print the shape in `harness.md`; do not build a second one beside them.
 
-- **Journeys.** Take them from the `verify-skill` feature map, then `customer-facing`, then the user's focus, then the repo's end-to-end or benchmark flows; with none of those, ask. A journey is a short user path: open a page, switch a route, open a dialog, save an item. Pick 3 to 5.
-- **Driver.** The harness is a script that drives a headless browser (Playwright or the repo's own browser tests), because `ab-compare` runs it on its own many times. The agent's browser tool cannot be that command.
-- **Web metrics.** Per journey: bytes received as they cross the wire (`<journey>_rx_bytes`), bytes sent (`<journey>_tx_bytes`), request count (`<journey>_requests`), and time from the action to the journey's own result on screen, such as the saved item or the dialog's content (`<journey>_ms`). Before the next journey the harness waits until the screen settles: no request in flight and no DOM mutation for 500 ms, watched with a `MutationObserver`. A background request therefore counts in bytes but not in `_ms`. Print the totals too (`rx_bytes`, `tx_bytes`, `requests`). Count renders only where the framework exposes a counter, and confirm it reads above 0 once; a counter that reads 0 is unmeasured.
-- **API metrics.** Only when the app has an HTTP API the journeys call: compressed response bytes and latency per endpoint. Requests for server components and server actions count inside the journeys.
-- **Per-request detail.** Write each request's URL, kind and wire bytes to stderr, so step 3 can see which request costs what. `ab-compare` shows stderr only for a failed run.
-- **Server.** Measure the production build served locally, not the dev server: a dev server compiles on demand and skews both time and bytes. Write how you start it into the log.
-- **Shape.** The harness reads the app's URL from `BENCH_URL`, which is required. It starts from a cold cache unless a journey is about repeat visits, runs every journey once, and prints one flat JSON object whose values are integers or plain decimals, where lower is better.
-- **One run, many times.** Seeding, server start and sign-in happen outside the command, once, and the log says how. Browser storage keeps local storage per origin, and a port is part of the origin, so sign in once per served port. A journey that does not reach its signed-in screen fails the run with a non-zero exit. A journey that changes data gets fresh state on every run. An input that varies per run must not repeat every second run, since `ab-compare` alternates A and B; cycle through three or more values.
-- **Typecheck.** When the harness lands in a folder `typecheck` covers, typecheck it once it exists.
-- **Home.** Put it in a tracked folder beside the repo's other dev scripts and write its path in the log. Record the bare command, run from the repo root, as `benchmark-command` in `.agents/leo.md`; how to serve the app goes in the log, not the field.
+Read `harness.md` before building or changing the harness: journeys, driver, metrics, server, output shape, run rules and where it lives.
 
 The harness drives the app the way a user does. Test-only endpoints do not count. Never send its stderr to `/dev/null` in the command; a failed run then shows no cause.
 
@@ -61,16 +52,7 @@ Run this skill's `scripts/ab-compare <runs> <target> '<cmd>' '<cmd>'` with the s
 
 ## 3. Rank
 
-The noise check's A medians are the baseline. List each journey's costs, largest first: bytes, requests and time. Read the code behind the top entries, with the per-request detail, for these causes:
-
-| Cause | Typical fix |
-| --- | --- |
-| Data sent for UI the user has not opened: closed dialogs and drawers, collapsed panels, full records where a preview would do | Load it when the UI opens; send a preview and fetch detail on demand |
-| Fields, translations or history the screen never shows | Send only what the screen uses |
-| Polling or refetching while the tab or screen is hidden, or for a closed picker or tab | Pause while hidden; fetch when opened |
-| The same request repeated on every view switch | Conditional caching: a freshness window, or an ETag answered with 304 |
-| Independent requests awaited one after another | Issue them together |
-| A save, create or delete that waits on a full list refetch | Patch the local cache now; refetch in the background |
+The noise check's A medians are the baseline. List each journey's costs, largest first: bytes, requests and time. Read the code behind the top entries, with the per-request detail, for the causes and typical fixes in `causes.md`. Read it now.
 
 Write each candidate in the log with its journey, the metric it should move, every metric it may raise on purpose (step 4.2 says which), and the evidence. With `list`, go to the teardown and hand over the log.
 
