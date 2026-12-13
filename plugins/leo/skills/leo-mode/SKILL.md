@@ -60,24 +60,7 @@ Match the task to one flow and open a todo list whose first items are its steps,
 
 ## Skill notes
 
-A leo-* skill run in this mode changes as below; a step that asks the user and is not listed becomes a gate when it falls in a gate category, and a logged ruling otherwise.
-
-| Skill | Under leo-mode |
-|---|---|
-| `leo-setup` | Do not hold the run on the interview: fill what inspection supports, leave the rest blank, never guess a command, write `.agents/leo.md`, then raise one batched gate with proposed Risk areas, customer-facing globs, `specs-plans-tracked`, the routing block, the standards download, the verify-skill offer and the permissions list. Until answered, treat every changed path as risky and customer-facing. No routing block or standards download before a yes. |
-| `leo-brainstorming` | The run replaces the interview: answer each question from the repo, the `tracker` issue and the code; pick the approach as a ruling; an `other-vendor` subagent grills the spec with `leo-grilling`. Gate the design only when it touches a `Risk areas` entry or rests on a product or preference call (default in `gates.md`, keep working); otherwise continue to `leo-writing-plans` and list the spec in the final reply. |
-| `leo-grilling` | Grill the spec yourself or through an `other-vendor` subagent, answering from the repo first. A question only the user can answer (product, preference, a `Risk areas` entry) goes to `gates.md` with your answer as default; every other open point is a ruling. |
-| `leo-diagnosing-bugs` | A request for more than the redacted output, and a bug with no loop possible, are gates that hold that bug while other work continues. The Diagnosis report replaces the Phase 3 checkpoint. When three fixes fail, run a second panel round with the shared premise as the brief; still no convergence is a gate. |
-| `leo-tdd` | An exception to test-first is a ruling naming the substitute check, not a question. Record the seams and why as a ruling instead of asking; the gauntlet reviews them. Not knowing how to test is a gate. |
-| `leo-untangle-codebase` | Write the additions question to `gates.md` with the default "neither" and keep working; pick up additions only after the answer. Changing an interface other repos or services consume is a gate. |
-| `leo-writing-plans` | The run is the request for execution: continue. |
-| `leo-executing-plans` | Always in a worktree, so no consent is needed for `base-branch`. Its four stop conditions are gates; rulings go to `decisions.tsv`, not the ledger. |
-| `leo-worktrees` | The mode is the consent: create the worktree without asking. A denied `git worktree add`, or an install with nothing documented, is a gate. |
-| `leo-receiving-review` | Implement the clear items that do not depend on an unclear one; each unclear item goes to `gates.md` with your best reading as default, holding only related items. A platform limitation or a conflict with the user's decisions is a gate (the problem, your recommendation, what it blocks). Each push wave, and a fourth fix round, is a gate. |
-| `leo-live-check` | A missing `dev-url` and a sign-in request are gates; end with `result: fail` and continue other work. |
-| `leo-verification-skill` | A question the repo cannot answer is a gate, and so is opening the maintain PR. |
-| `leo-finishing-branch` | Skip the menu and run everything up to the push yourself: commit the gauntlet's edits locally (per `leo-writing`, logged as a ruling), and rule on a blank or doubtful base. A blank `test` is a gate; failing checks still stop. Then one gate: "push `<branch>` to `origin` and open a PR against `<base-branch>`", with the exact commands, the gauntlet verdict, and the PR title and description. Never choose merge or discard yourself. |
-| `leo-handoff` | Write to `.agents/leo-mode/<task-slug>/resume.md` and point at `decisions.tsv`, `gates.md` and `standing.md` instead of restating them. |
+A leo-* skill run in this mode changes as listed in [skill-notes.md](skill-notes.md); read it when you run one. A step that asks the user and is not listed becomes a gate when it falls in a gate category, and a logged ruling otherwise.
 
 ## Roles
 
@@ -106,32 +89,11 @@ Instrumenting diagnosticians use `--sandbox workspace-write` in their own worktr
 
 Input: the red, minimised loop from `leo-diagnosing-bugs` Phase 2. By default you diagnose alone: run its Phases 3-4 and write `reports/diagnosis.md` (root cause, evidence with commands and output, the proposed fix, rejected hypotheses and why). One diagnostician with a red loop usually finds the cause, and a panel triples the cost.
 
-**Panel, opt-in:** only when the user asks, or after two single attempts whose fixes left the loop red.
-
-1. Spawn A, B and C with one brief: the loop command and red output, the minimised repro, the user's symptom, files in scope, their worktree, a time box.
-2. Each runs Phases 3-4 and returns 3-5 ranked falsifiable hypotheses, each probe with its loop output, the survivor with its evidence, and a fix as prose, no code.
-3. Synthesize: a hypothesis a probe confirmed beats an unconfirmed majority; two arms confirming one mechanism is the strongest signal. Disagreement with no confirming probe: run the deciding probe yourself, or a second round of fresh panelists with a narrower brief (not resumed ones, since a resumed agent can drop directives). At most 2 rounds, then a gate.
-4. The report also says which arms agreed. Remove every arm's `[DEBUG-...]` instrumentation, worktree and branch before the fix lands.
+**Panel, opt-in:** only when the user asks, or after two single attempts whose fixes left the loop red. Read [diagnosis-panel.md](diagnosis-panel.md) to run one. A panel runs at most 2 rounds, then a gate.
 
 ## Briefs
 
-A subagent cannot ask you questions, so the brief carries everything:
-
-```
-GOAL        one sentence, executable by someone with no chat access
-SCOPE       paths it may write, paths it may not, its worktree
-CONTEXT     file pointers; upstream reports pasted in full
-ACCEPTANCE  checkable criteria, one per line
-VERIFY      exact commands from .agents/leo.md, plus known gotchas
-TIMEBOX     rough cap; on expiry return partial findings and stop
-FORBIDDEN   no push, merge, rebase, or force; no edits outside SCOPE or under .agents/
-BAR         this brief is the whole bar: add no check, gate, sign-off or review round;
-            hold only for a run failing at this head or a bug a user would hit, and
-            report a base-branch problem in one line; a PR body is 40 lines or fewer,
-            evidence in a file or comment
-REPORT      status, what it ran with output, deviations, follow-ups
-STANDING    standing.md, pasted verbatim
-```
+A subagent cannot ask you questions, so the brief carries everything. Read [brief-template.md](brief-template.md) when writing one; it holds the fields, the `BAR` and `FORBIDDEN` text, and pastes `standing.md` verbatim.
 
 A field you cannot fill means the unit is not scoped: do not spawn. Size the brief to the unit. Never resume a subagent to extend its scope; spawn a fresh one with the consolidated brief.
 
