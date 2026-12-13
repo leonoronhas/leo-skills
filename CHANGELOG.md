@@ -2,6 +2,12 @@
 
 Every change to `plugins/` bumps the version in `plugins/leo/.claude-plugin/plugin.json` and adds an entry here, newest first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/). Before 1.0.0, a minor bump may remove or rename skills.
 
+## [0.11.1] - 2026-12-13
+
+### Fixed
+
+- `leo-gauntlet` runs its review lanes again on a full diff. Since 0.8.0, a reviewer that ruled a diff `scale: full` often reviewed it alone in one pass anyway, because the shared subagent rule says to do the work yourself by default. Every lane that runs is now its own subagent, and the subagent rule names that exception. In the recall eval's held-out cases (6 bugs, 3 clean, one run each), final recall went from 1.5 to 3 and no clean case was flagged; the v0.7.1 control scores 2.5 with 2 clean cases flagged. On the small-diff set it matches the control at 2 of 5 with no false flags, against the control's 2.
+
 ## [0.11.0] - 2026-12-12
 
 ### Changed
