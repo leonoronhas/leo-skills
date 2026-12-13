@@ -36,6 +36,7 @@ A **seam** is the public boundary you test at: the interface where you observe b
 Before writing any test, write down the seams under test and confirm them with the user. No test is written at an unconfirmed seam. When a plan task names its tests or seams (a brief from `leo-executing-plans`), those are the confirmed seams. Ask: "What's the public interface, and which seams should we test?"
 
 - Production code takes no parameter and exports nothing that only a test uses. When a test needs control, use an override the project already documents (a fake registered through the module's public switch, an environment stub, a stubbed global such as `fetch`, a frozen clock) or a real fixture. An injected clock, or a dependency nothing else can control, is the exception: name it in the seams list.
+- Do not replace a parameter with a mock of an internal module path: a file move then breaks the test while behavior is unchanged.
 - Before writing a test helper, look in the project's shared test support. A helper a second test file needs moves to shared support; it is not copied.
 
 When the interface shape is in question (module depth, seam placement, what to expose), use `leo-codebase-design` vocabulary.
@@ -47,6 +48,8 @@ When writing or changing any test, read [writing-good-tests.md](writing-good-tes
 ## The Loop
 
 One seam, one test, one minimal implementation per cycle; the next failing test is for the next slice, not a batch collected in advance. Every new behavior at a confirmed seam gets a test, not every new function, because a test per function pushes you to export internals. Cover edge cases and errors. Cleanup waits until the slices are green.
+
+Existing code has no tests: you are changing it, so add tests for it.
 
 Read [tdd-examples.md](tdd-examples.md) for a RED test example, and when stuck.
 
@@ -74,4 +77,4 @@ A test added after the code exists (a gap found in review, a characterization te
 
 ## After The Slices Are Green
 
-Cleanup runs on the whole diff, never inside a cycle, since reshaping mid-cycle mixes a behavior change with a structural one (duplication, names, helpers). Tests stay green, and no behavior goes uncovered. This is `leo-simplify`, then `leo-trust-but-verify` before any claim of done.
+Cleanup (remove duplication, improve names, extract helpers) runs on the whole diff, never inside a cycle, since reshaping mid-cycle mixes a behavior change with a structural one. Tests stay green, and no behavior goes uncovered. This is `leo-simplify`, then `leo-trust-but-verify` before any claim of done.
