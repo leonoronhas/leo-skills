@@ -135,3 +135,9 @@ test as tautological.
 - The test exists for coverage, checking no side effect or outcome
 - Mock setup is more than half the test, or you can't explain why the mock is needed
 - Mocking "just to be safe"
+
+## Anti-patterns
+
+- **Implementation-coupled:** mocks internal collaborators, tests private methods, or verifies through a side channel (querying the DB instead of the interface), including a mock of an internal module path in place of a parameter. Tell: the test breaks on a refactor or file move that keeps behavior.
+- **Tautological:** the assertion recomputes the expected value the way the code does (`expect(add(a,b)).toBe(a+b)`). Take expected values from an independent source: a known-good literal, a worked example, the spec.
+- **Horizontal slicing:** all tests first, then all implementation: bulk tests verify _imagined_ behavior.
