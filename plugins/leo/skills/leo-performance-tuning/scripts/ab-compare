@@ -1,0 +1,106 @@
+#!/usr/bin/env bash
+# Usage: ab-compare <runs> <target-metric> '<cmd-a>' '<cmd-b>'
+#
+# Runs cmd-a and cmd-b alternately (A, B, A, B, ...), <runs> times each. The
+# last non-empty stdout line of each run is one flat JSON object of numbers;
+# lower is better for every metric. Per metric it prints the medians, the
+# spread (max minus min of the A runs) and the delta (median B minus median A).
+# keep: the target's median B is below median A by more than its spread, and
+# no other metric's median B is above median A by more than its spread.
+# Exit: 0 keep, 1 drop, 2 usage or run error.
+set -euo pipefail
+
+(($# == 4)) || { echo "usage: ab-compare <runs> <target-metric> <cmd-a> <cmd-b>" >&2; exit 2; }
+runs=$1 target=$2 cmd_a=$3 cmd_b=$4
+if ! [[ $runs =~ ^[1-9][0-9]*$ ]] || ((runs < 3)); then
+    echo "ab-compare: runs must be a whole number of at least 3" >&2
+    exit 2
+fi
+
+data=$(mktemp) out=$(mktemp) err=$(mktemp)
+trap 'rm -f "$data" "$out" "$err"' EXIT
+
+# Appends "<side> <metric> <value>" lines for one run, or exits 2.
+measure() {
+    local side=$1 cmd=$2 i=$3 line
+    if ! bash -c "$cmd" >"$out" 2>"$err"; then
+        echo "ab-compare: run $i ($side) failed: $cmd" >&2
+        cat "$out" "$err" >&2
+        exit 2
+    fi
+    line=$(awk 'NF { last = $0 } END { print last }' "$out")
+    if ! printf '%s\n' "$line" | awk -v side="$side" '
+        {
+            s = $0
+            if (s !~ /^[ \t]*[{].*[}][ \t]*$/) exit 1
+            sub(/^[ \t]*[{]/, "", s)
+            sub(/[}][ \t]*$/, "", s)
+            n = split(s, parts, ",")
+            if (n == 0) exit 1
+            for (k = 1; k <= n; k++) {
+                p = parts[k]
+                if (p !~ /^[ \t]*"[A-Za-z0-9_.-]+"[ \t]*:[ \t]*-?[0-9]+([.][0-9]+)?[ \t]*$/) exit 1
+                name = p
+                sub(/^[ \t]*"/, "", name)
+                sub(/".*/, "", name)
+                val = p
+                sub(/^[^:]*:[ \t]*/, "", val)
+                sub(/[ \t]*$/, "", val)
+                print side, name, val
+            }
+        }' >>"$data"; then
+        echo "ab-compare: run $i ($side) printed no metrics line: $cmd" >&2
+        cat "$out" >&2
+        exit 2
+    fi
+}
+
+for ((i = 1; i <= runs; i++)); do
+    measure a "$cmd_a" "$i"
+    measure b "$cmd_b" "$i"
+done
+
+awk -v runs="$runs" -v target="$target" '
+    { count[$1, $2]++; v[$1, $2, count[$1, $2]] = $3 + 0; seen[$2] = 1 }
+    function median(side, name,    n, i, j, t, a) {
+        n = count[side, name]
+        for (i = 1; i <= n; i++) a[i] = v[side, name, i]
+        for (i = 2; i <= n; i++) {
+            t = a[i]
+            for (j = i - 1; j >= 1 && a[j] > t; j--) a[j + 1] = a[j]
+            a[j + 1] = t
+        }
+        return n % 2 ? a[(n + 1) / 2] : (a[n / 2] + a[n / 2 + 1]) / 2
+    }
+    function spread(name,    i, lo, hi, x) {
+        lo = hi = v["a", name, 1]
+        for (i = 2; i <= count["a", name]; i++) {
+            x = v["a", name, i]
+            if (x < lo) lo = x
+            if (x > hi) hi = x
+        }
+        return hi - lo
+    }
+    END {
+        if (!(target in seen)) { print "ab-compare: target metric " target " not in output" > "/dev/stderr"; exit 2 }
+        for (name in seen) {
+            if (count["a", name] != runs || count["b", name] != runs) {
+                print "ab-compare: metric " name " missing from some runs" > "/dev/stderr"
+                exit 2
+            }
+        }
+        reason = ""
+        for (name in seen) {
+            ma = median("a", name); mb = median("b", name); sp = spread(name); d = mb - ma
+            printf "%s median_a=%.10g median_b=%.10g spread=%.10g delta=%.10g\n", name, ma, mb, sp, d | "sort"
+            if (name == target) {
+                if (!(-d > sp)) reason = reason (reason == "" ? "" : "; ") target " did not beat its spread"
+            } else if (d > sp) {
+                reason = reason (reason == "" ? "" : "; ") sprintf("%s worse by %.10g, spread %.10g", name, d, sp)
+            }
+        }
+        close("sort")
+        if (reason == "") { print "verdict: keep " target; exit 0 }
+        print "verdict: drop (" reason ")"
+        exit 1
+    }' "$data"
