@@ -60,7 +60,7 @@ Read both path fields from the base branch, so a diff cannot narrow its own lane
 
 At most 3 reviewers run, in parallel on the same diff, and none runs builds, tests or installs or spawns agents of its own: the checks belong to stage 4.
 
-- Findings carry severity `blocker`, `high`, `medium` or `low`; map any other scale onto these.
+- Findings carry severity `blocker`, `high`, `medium` or `low`, as `leo-code-review` defines them, inline reviews included; map any other scale onto these.
 - A `high` or `blocker` finding gets a verifier from another vendor than its reviewer (`other-vendor`, or `strong` when the reviewer is `other-vendor`). It rules `confirmed`, `refuted` or `can't tell` with evidence; both rulings need the failure walked step by step to where it does or does not reach, and refuting a security or correctness finding needs a script or test run against the real code. You decide `can't tell`.
 - You confirm or dismiss each `medium` finding yourself by reading the code. Dismiss it only when the code shows the failure cannot happen, and cite where; "rare", "bounded" or "unmeasured" is no reason. Never lower a finding's severity: confirm it or dismiss it. A confirmed `medium` is fixed, unless it is a judgment call (auto-fix step 2). `low` findings are reported, not verified or auto-fixed.
 - Dismiss "what if X is null" unless a caller can pass null, and "I would have done it differently". Scrutinize a lone model's security or correctness finding before dismissing it.
@@ -81,7 +81,7 @@ The current fingerprint, from this skill's directory: `scripts/live-fingerprint 
 After stages 1-3:
 
 1. Fix findings the verifier `confirmed`, `medium` findings you confirmed, and `can't tell` findings you confirm by reproducing or tracing them, judgment calls excepted.
-2. Report judgment calls; never auto-fix them. A judgment call is a finding where the current behavior may be what was meant: a product or design choice, an auth or access rule, a security tradeoff, an ambiguous requirement. It stays one even when a verifier confirms the finding is true. A bug, where the code does not do what it was meant to, is never one, even when its fix involves a choice: fix it the smallest way that removes the failure, and name the choice in the report.
+2. Report judgment calls; never auto-fix them. A judgment call is a finding where the current behavior may be what was meant: a product or design choice, an auth or access rule, a security tradeoff (capping, expiring or clearing state is one when dropping an entry would let a blocked, counted or used value through again or lose an audit record, as with lockout or rate-limit counters, nonces, replay or used-token ids, deny lists; this holds even when the growth is also a bug), an ambiguous requirement. It stays one even when a verifier confirms the finding is true. A bug, where the code does not do what it was meant to, is never one, even when its fix involves a choice: fix it the smallest way that removes the failure, and name the choice in the report.
 3. Behavior fixes go through `leo-tdd`, failing test first; simplify and style fixes need no new test.
 4. Re-review only the round's fix diff, by the lane that raised the finding, with the earlier findings as a list it does not repeat. Tests: `test` scoped to the touched package, plus `typecheck-changed` when set. Each round spawns a fresh reviewer; resuming one waits for plan Task 27's cache numbers, since a resumed agent can drop directives.
 5. At most 2 rounds; findings still open go in the report.
