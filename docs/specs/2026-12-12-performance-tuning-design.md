@@ -1,6 +1,6 @@
 # leo-performance-tuning design
 
-Date: 2026-12-12. Status: approved; amended 2026-12-13 after the DigiKnock proof run (floor, `moved:` line, harness rules).
+Date: 2026-12-12. Status: approved; amended 2026-12-13 after the DigiKnock proof run (floor, `moved:` line, harness rules) and the gauntlet review (`--may-rise`). Where this spec and the skill's SKILL.md or `ab-compare` differ, those are current.
 
 ## Goal
 
@@ -134,13 +134,13 @@ Fixes are performance changes only. Cleanups noticed along the way go in the log
 ## ab-compare interface
 
 ```
-ab-compare <runs> <target-metric> '<cmd-a>' '<cmd-b>'
+ab-compare [--may-rise <metric>,...] <runs> <target-metric> '<cmd-a>' '<cmd-b>'
 ```
 
 - Runs `cmd-a` and `cmd-b` alternately, A then B, `runs` times each. Each run prints one JSON line of numeric metrics.
 - Lower is better for every metric. Spread is the range (max minus min) of the A runs for that metric in this call.
 - A metric's floor is the larger of its spread and 1% of median A, so a metric with zero spread, such as a byte count, does not veto a win over a change of a few bytes.
-- Prints one line per metric with median A, median B, spread, delta and floor, then `moved:` with every metric whose delta is past its floor in either direction (or `none`), then `verdict: keep` or `verdict: drop`. Keep means the target's median B is below median A by more than its floor, and no other metric's median B is above median A by more than its floor. A drop names the target or the metric that got worse.
+- Prints one line per metric with median A, median B, spread, delta and floor, then `moved:` with every metric whose delta is past its floor in either direction (or `none`), then `verdict: keep` or `verdict: drop`. Keep means the target's median B is below median A by more than its floor, and no other metric's median B is above median A by more than its floor, except metrics named in `--may-rise <metric>,...`: the ones a fix moves cost into, such as a dialog that now loads its data when it opens. A drop names the target or the metric that got worse.
 - Exit codes: 0 for keep, 1 for drop, 2 for a usage or run error.
 - A command that exits non-zero or prints a line that is not JSON exits 2 with the run number and that command's output. A metric present on one side only exits 2.
 
@@ -156,6 +156,8 @@ ab-compare <runs> <target-metric> '<cmd-a>' '<cmd-b>'
 - Runs alternate A, B, A, B, checked through a log the fake commands append to.
 - A command that exits non-zero, or prints text that is not JSON, exits 2 with the run number and output.
 - A metric missing from one side exits 2.
+- `--may-rise` lets the metrics it names rise and still keep; a metric it does not name still vetoes.
+- A `--may-rise` name missing from the output exits 2.
 
 Repo checks: `node scripts/check.mjs`, `node scripts/version-check.mjs main`, and the full pre-commit line in AGENTS.md, including `shellcheck` on the new script.
 
