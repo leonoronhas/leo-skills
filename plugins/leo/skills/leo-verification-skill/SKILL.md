@@ -11,7 +11,7 @@ description: Use when a repo has no scripted way to drive its app and prove beha
 
 If `verify-skill` under `Live check` is set and that skill exists, run **Maintain**. Otherwise run **Create**.
 
-You write the generated skill for the next agent, which reads it cold, mid-task, having never seen the app.
+The next agent reads the generated skill cold, mid-task, having never seen the app.
 
 **Subagent model:** see `leo-setup` (Subagent model).
 
@@ -19,36 +19,36 @@ You write the generated skill for the next agent, which reads it cold, mid-task,
 
 ### 1. Read the repo, not the user
 
-Answer these from the codebase; ask only what you cannot observe.
+Answer from the codebase; ask only what you cannot observe.
 
-- **Surface**: what a user touches (web UI, CLI or TUI, desktop app, API, mobile app). Pick the primary one and note the rest.
-- **Run**: how the app starts locally. Prefer the `dev` command from `.agents/leo.md`, then the repo's documented command. Note ports, environment variables, seed data, and sign-in.
-- **Drive**: how an agent interacts with it. Existing harnesses first (end-to-end specs, PTY helpers, endpoints). Then a generic recipe: a browser driver for web and desktop, a PTY or tmux session for a CLI, HTTP for a service.
-- **Observe**: what evidence can be captured: screenshots, transcripts, response bodies, logs, exit codes, database state.
-- **Isolate**: whether two instances can run side by side. If not, the generated skill refuses to drive a shared instance.
+- **Surface**: what a user touches (web UI, CLI or TUI, desktop app, API, mobile app). Pick the primary and note the rest.
+- **Run**: how the app starts locally: the `dev` command from `.agents/leo.md`, then the repo's documented command. Note ports, environment variables, seed data, and sign-in.
+- **Drive**: how an agent interacts with it: existing harnesses first (end-to-end specs, PTY helpers, endpoints), then a browser driver for web and desktop, a PTY or tmux session for a CLI, HTTP for a service.
+- **Observe**: the evidence you can capture: screenshots, transcripts, response bodies, logs, exit codes, database state.
+- **Isolate**: whether two instances can run side by side. If not, the skill refuses to drive a shared instance.
 
-If the checkout does not start as-is, fix that or report it precisely first. A skill written against a broken base teaches wrong steps.
+If the checkout does not start as-is, fix that or report it precisely first; a skill written against a broken base teaches wrong steps.
 
 ### 2. Generate the skill
 
-Write `verify-<app>/SKILL.md` in the folder your agent loads project skills from (where an existing project skill lives, when the repo has one) with frontmatter (`name: verify-<app>` and a description naming the app, the surface, and when to use it) and these sections, each from what step 1 found, with no placeholders:
+Write `verify-<app>/SKILL.md` in the folder your agent loads project skills from (where an existing project skill lives, when the repo has one) with frontmatter (`name: verify-<app>`, and a description naming the app, the surface, and when to use it) and these sections, filled from step 1 with no placeholders:
 
-- **Launch**: the exact start command, how to tell it is ready, and teardown. Ready means usable from an empty data dir (migrations and seed applied), not a process answering on a port.
-- **Doctor**: one read-only check that the instance is worth driving: process up, right build, port owned by this run, sign-in valid. Run it first, and again after anything surprising.
-- **Drive**: the harness recipe with this repo's real selectors and commands. Prefer stable handles (accessible labels, data attributes, prompt strings, routes) over coordinates.
+- **Launch**: the exact start command, how to tell it is ready (usable from an empty data dir, migrations and seed applied, not just a process answering on a port), and teardown.
+- **Doctor**: one read-only check that the instance is worth driving: process up, right build, port owned by this run, sign-in valid. Run it first and after anything surprising.
+- **Drive**: the harness recipe with this repo's real selectors and commands, using stable handles (accessible labels, data attributes, prompt strings, routes) over coordinates.
 - **Evidence**: what to capture and where it goes. Exercise the real user path, not test-only endpoints. Capture the action and the resulting state. Verify side effects (files, rows, messages), not only the screen. When the safe path is a dry run, observe what it actually skips.
 - **Cleanup**: tear down only what the run started, never by process name. Evidence survives cleanup, at the location the skill names.
 - **Helpers**: every script the skill ships is executable, and its invocation appears in the skill body.
 
-Never put a password or token in the skill. Sign-in follows `login` from `.agents/leo.md`.
+Put no password or token in the skill; sign-in follows `login` from `.agents/leo.md`.
 
 ### 3. Seed the feature map
 
-Create `verify-<app>/features/README.md` as an index, plus one file for each of the top 3 to 5 user-facing features. Each file has four sections: `Sub-features`, `How to get to it (user view)`, `Driving it`, and `Gotchas`, ending in the observable state that proves the feature works. A missing seed precondition fails the journey, with the reason in `Gotchas`; never weaken the journey to pass. A stand-in target (a container for a VM, local for remote) lists every setup step the real target will not do, and those stay unverified.
+Read `feature-map.md` and follow it.
 
 ### 4. Prove it before handing it over
 
-Run the generated skill end to end: launch, doctor, drive each mapped feature three times, capture evidence, clean up. Confirm the evidence still exists after cleanup. Fix what fails, running cleanup after every failed attempt; a drive that passes only sometimes is flaky, and gets fixed at its cause (`leo-tdd`'s flaky-test rule) before handover. A generated skill that never ran is a draft.
+Run the generated skill end to end: launch, doctor, drive each mapped feature three times, capture evidence, clean up, and confirm the evidence survives cleanup. Fix what fails, cleaning up after every failed attempt. A drive that passes only sometimes is flaky: fix its cause (`leo-tdd`'s flaky-test rule) before handover. A skill that never ran is a draft.
 
 ### 5. Record it
 
@@ -56,10 +56,4 @@ Set `verify-skill: verify-<app>` under `Live check` in `.agents/leo.md`. `leo-li
 
 ## Maintain
 
-Only edit the verification skill's own directory. A behavior the map describes that the app no longer does is either map drift (fix the map) or a product regression (report it; never paper over it in the map).
-
-1. **Index.** Fix missing, extra, duplicate, or dead entries in `features/README.md`.
-2. **Source pass.** One read-only subagent per feature file, in parallel. Each explains how the feature works from source, flags drift with `file:line`, and returns one live-check recipe.
-3. **Live pass**, required even when the source looks clean. You drive every feature at least once. Run doctor before the first drive and after any failed drive. Evidence survives every cleanup. Nothing a drive started outlives it. A feature you cannot reach is listed with its exact prerequisite and the route you tried.
-4. **Triage.** Wrong description: fix the map. Working behavior the harness cannot drive: fix the harness and drive it again. Broken app behavior: report it, out of scope.
-5. **Outcome.** One of: `clean` (no changes), `changed` (one branch of proven corrections), or `blocked` (say exactly what blocked it).
+Read `maintain.md` and follow it. Only edit the verification skill's own directory (`verify-<app>`). A behavior the map describes that the app no longer does is either map drift (fix the map) or a product regression (report it; never paper over it in the map).
