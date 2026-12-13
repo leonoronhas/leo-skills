@@ -6,7 +6,9 @@ Every change to `plugins/` bumps the version in `plugins/leo/.claude-plugin/plug
 
 ### Changed
 
-- `leo-gauntlet`: a blank `security-paths` no longer rules out the small path. Security still covers every diff; for a small one it is the inline pass's `leo-security-review` checklist, which now adds `leo-performance-review`'s when the Performance lane would run. To send small edits to some paths through the full Security lane, list those paths in `security-paths`. Over DigiKnock's last 50 merges, 9 would take the small path and none of them was fixed forward later. The 50-line cap changes 16 of those decisions, so it stays.
+- `leo-gauntlet`: a blank `security-paths` no longer rules out the small path. A small diff still gets the full lanes when it touches auth, session or permission code, an entry point, a query scoped to one tenant, or a dependency manifest or lockfile. Otherwise Security covers it through the inline pass, which now adds `leo-performance-review`'s checks when the Performance lane would run. Listing `security-paths` globs sends even a small edit to them through the full lane, but a diff that misses them and every other Security trigger then skips it.
+- `live-fingerprint --field` prints `closed` instead of `run` when the base cannot be read, has no adapter, or is HEAD on an unmerged branch. The lane still runs on every diff, and no diff is small.
+- Scored on one project's last 50 merges: 25 met every small-path condition but size, and 16 of those were over 50 lines, so the cap stays. Of the 9 left, none was fixed forward later, and about 5 stay small once the new exclusions apply. One earlier 23-line merge that would also be small was fixed forward: a test helper imported a server-only module.
 
 ## [0.10.1] - 2026-12-12
 

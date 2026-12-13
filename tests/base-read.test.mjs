@@ -61,16 +61,16 @@ test('--field reads nested list entries from any section', () => {
     assert.equal(field(root, 'customer-facing').out.trim(), 'ui/**')
 })
 
-test('--field fails closed to run when the base has no adapter or does not resolve', () => {
+test('--field prints closed when the base has no adapter or does not resolve', () => {
     const root = mkdtempSync(join(tmpdir(), 'leo-base-read-'))
     git(root, 'init', '-q', '-b', 'main')
     write(root, 'src/app.sh', 'echo one\n')
     commit(root, 'init')
     git(root, 'checkout', '-q', '-b', 'feature')
     write(root, '.agents/leo.md', adapter({ security: 'src/auth/**' }))
-    assert.equal(field(root, 'security-paths').out.trim(), 'run')
+    assert.equal(field(root, 'security-paths').out.trim(), 'closed')
     const bogus = run(root, 'leo-gauntlet', 'live-fingerprint', ['--field', 'security-paths', 'no-such-branch'])
-    assert.equal(bogus.out.trim(), 'run')
+    assert.equal(bogus.out.trim(), 'closed')
 })
 
 test('positional use still hashes the diff', () => {
@@ -188,11 +188,11 @@ test('verify on the default branch with no origin/HEAD is flagged: nothing says 
     assert.match(r.out, /base-branch is HEAD/)
 })
 
-test('--field prints run when the base-branch it is given resolves to HEAD on a branch', () => {
+test('--field prints closed when the base-branch it is given resolves to HEAD on a branch', () => {
     for (const origin of [false, true]) {
         const root = selfBase({ origin })
         const r = run(root, 'leo-gauntlet', 'live-fingerprint', ['--field', 'security-paths', 'feature'])
-        assert.equal(r.out.trim(), 'run', `origin ${origin}`)
+        assert.equal(r.out.trim(), 'closed', `origin ${origin}`)
     }
 })
 
