@@ -2,14 +2,27 @@
 
 Every change to `plugins/` bumps the version in `plugins/leo/.claude-plugin/plugin.json` and adds an entry here, newest first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/). Before 1.0.0, a minor bump may remove or rename skills.
 
-## [0.13.0] - 2026-12-13
+## [0.14.0] - 2026-12-13
 
 ### Changed
 
-- `leo-code-review`: a cache, list or queue that outlives the request, gains an entry for each new user, request, id or other open-ended input, and is never capped or cleared is at least `medium`. Through 0.12.0, reviewers in every version found such growth and almost always rated it `low`, so it was rarely fixed. A collection over a fixed key set is not covered.
+- `leo-code-review`: a cache, list or queue that outlives the request or screen that filled it, gains an entry for each new user, request, id or other open-ended input, and is never capped or cleared is at least `medium`. Through 0.12.0, reviewers in every version found such growth and almost always rated it `low`, so it was rarely fixed. A collection over a fixed key set is not covered.
 - `leo-performance-review`: the cache check also asks for a size cap or eviction when the keys come from open-ended input. Like the other cache checks, it runs on full-size diffs only.
 - `leo-gauntlet`: findings use `leo-code-review`'s severity definitions, inline reviews of small diffs included. Before, the inline path named the four levels without their definitions, so it kept rating the growth `low`. Capping, expiring or clearing state is a judgment call when dropping an entry would let a blocked, counted or used value through again or lose an audit record (lockout or rate-limit counters, nonces, replay or used-token ids, deny lists), even when the growth is also a bug, so the auto-fix never weakens a control on its own.
 - Recall eval against 0.12.0, which ran 3 times per case. Small diff reviewed inline, on the shipped text: the growing cache was fixed in 5 of 6 runs, against 0 of 3. Full-size diff, on the text before the last review wording: fixed in both scored runs, against 1 of 3; a third run returned no findings block. Clean cases: none flagged by the scorer on either version (4 cases); one run marked an unrelated test-design `medium` to fix. Small samples; the other bug cases were not rerun.
+
+## [0.13.0] - 2026-12-13
+
+### Added
+
+- `leo-performance-tuning`, run with `/leo-performance-tuning`: makes a running web app or HTTP API faster by measurement. It builds a benchmark of wire bytes, request count and screen-switch time, checks the benchmark against itself for noise, ranks costs, then keeps a fix only when alternating runs show it beats the noise. `list` stops after ranking.
+- `leo-performance-tuning/scripts/ab-compare [--may-rise <metric>,...] <runs> <target> <cmd-a> <cmd-b>`: runs both commands alternately and prints per metric the medians, spread, delta and floor (the larger of the spread and 1% of the median), a `moved:` line for the noise check, and a `keep` or `drop` verdict. `--may-rise` names metrics a fix moves cost into, so they do not veto the keep.
+- `benchmark-command` under `## Stack` in the `.agents/leo.md` template.
+
+### Changed
+
+- `leo-performance-review`: a Requests and payloads section checks data sent for unopened UI, polling while hidden, serial waterfalls, and saves that block on a list refetch.
+- `leo-gauntlet`: the Performance lane accepts `benchmark-command` as its measurement.
 
 ## [0.12.0] - 2026-12-13
 
