@@ -2,6 +2,13 @@
 
 Every change to `plugins/` bumps the version in `plugins/leo/.claude-plugin/plugin.json` and adds an entry here, newest first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/). Before 1.0.0, a minor bump may remove or rename skills.
 
+## [0.14.2] - 2026-12-13
+
+### Changed
+
+- SKILL.md text is cut from about 29,800 to 24,800 words with the same rules, so less loads each time a skill runs. Reference material (templates, report formats, examples, long technique lists, rarely needed procedures) moves to files in each skill's own directory, and SKILL.md says when to read each one. Rules that decide a stop, a gate or a verdict stay in SKILL.md.
+- The four review skills (`leo-gauntlet`, `leo-code-review`, `leo-security-review`, `leo-performance-review`) are unchanged.
+
 ## [0.14.1] - 2026-12-13
 
 ### Changed
