@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Resolve and ensure the git-ignored directory that holds one plan's scratch:
-# ledger, task briefs, implementer reports, review packages. Prints its
+# ledger, task briefs, implementer reports. Prints its
 # absolute path.
 #
 # One directory per plan (.agents/executing-plans/<plan-basename>/) so a
@@ -31,7 +31,10 @@ if [ -z "$slug" ] || [ "$slug" = "." ] || [ "$slug" = ".." ]; then
   exit 2
 fi
 
-root=$(git rev-parse --show-toplevel)
+root=$(git rev-parse --show-toplevel 2>/dev/null) || {
+  echo "plan-workspace: not inside a git repository; run it from the working tree" >&2
+  exit 2
+}
 base="$root/.agents/executing-plans"
 
 # Physical path, so relative, absolute and ../ spellings of one plan match.

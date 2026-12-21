@@ -1,48 +1,23 @@
 ---
 name: leo-tdd
-description: Use before writing or changing any source code, and before creating or editing any test file, for a feature, bug fix, refactor, call-site sweep, or plan task. Test-driven development with Iron Law enforcement (failing test first, minimum code to green, one slice per cycle).
+description: Use before writing or changing any source code, or creating or editing a test file: a feature, refactor, call-site sweep, plan task or diagnosed bug.
 ---
 
 # Test-Driven Development (TDD)
 
 **Adapted from:** Superpowers `test-driven-development` (MIT, https://github.com/obra/superpowers) + MattPocock `tdd` (MIT, https://github.com/mattpocock/skills).
 
-## Before you start
+**Adapter:** read `.agents/leo.md` first; if it is missing, run `leo-setup`.
 
-Read `.agents/leo.md` first. If it does not exist, run `leo-setup`, then continue.
-
-A bug fix starts with `leo-diagnosing-bugs`; come here for its fix and regression test.
+A bug fix starts with `leo-diagnosing-bugs`; come here for its fix and regression test. Its minimised repro becomes the failing test, and a bug is not fixed without a test.
 
 ## Overview
 
-Write the test first. Watch it fail. Write minimal code to pass.
-
-**Core principle:** If you didn't watch the test fail, you don't know if it tests the right thing.
-
-## When to Use
-
-**Always:** new features, bug fixes, refactoring, behavior changes.
-
-**Exceptions (ask the user; under `leo-mode`, log a ruling that names the substitute check instead):**
-- Throwaway prototypes
-- Generated code
-- Configuration files
+Write the test first, watch it fail, then write minimal code to pass: a test you did not watch fail may test the wrong thing. It applies to new features, bug fixes, refactoring and behavior changes. Throwaway prototypes, generated code and configuration files are exceptions: ask the user first.
 
 ## Before The First Edit
 
-Read the files in `rules-files` and `standards-router` from `.agents/leo.md`. Do this once per
-session, before the first RED test is written. On each GREEN, record the rules the slice
-applied, named by `rule-id-convention` when one is set (for example `<PREFIX>-NNN`). A deviation is named inline where it
-happens, with its reason.
-
-`formatting-owner` says who formats. `hook`: never run a formatter or an auto-fix (the `format`
-and `lint-fix` commands); a format or lint error in code you wrote is fixed by hand, so the fix
-is reviewed like any other edit. `command`: run the `format` command. `none`: match the
-surrounding style by hand.
-
-## Standards
-
-When `standards-router` in `.agents/leo.md` is set, read it, load only the files it routes to for this task, and cite rule IDs per `rule-id-convention` in findings and in the PR description. A deviation from a MUST rule names the rule and the reason where the deviation lives.
+Read [adapter-rules.md](adapter-rules.md) before the first RED test of a session (the `rules-files` and `standards-router` to read, and the rules to record and cite on each GREEN) and before running a formatter or auto-fix (`formatting-owner`).
 
 ## The Iron Law
 
@@ -50,156 +25,56 @@ When `standards-router` in `.agents/leo.md` is set, read it, load only the files
 NO PRODUCTION CODE WITHOUT A FAILING TEST FIRST
 ```
 
-Code written before its test is deleted and rewritten from the failing test, not kept as a reference or adapted, because code written first shapes the test to fit it.
+Code written before its test is deleted and rewritten from the failing test, not kept as a reference or adapted: code written first shapes the test to fit it. A test "added later" also breaks the law: it passes at once and shows what the code does, not what it should do. Exploration is fine; throw it away before you start.
 
-An exception to this law needs the user's permission. When a failing test cannot be written or run (no test runner, no way to execute it), stop and ask before writing the code.
+An exception needs the user's permission. When a failing test cannot be written or run (no test runner, no way to execute it), stop and ask before writing the code.
 
 ## Seams: Where Tests Go (MattPocock)
 
-A **seam** is the public boundary you test at: the interface where you observe behavior without reaching inside. Tests live at seams, never against internals.
+A **seam** is the public boundary you test at: the interface where you observe behavior without reaching inside. Tests live at seams, not against internals.
 
-**Test only at pre-agreed seams.** Before writing any test, write down the seams under test and confirm them with the user. No test is written at an unconfirmed seam. When a plan task names its tests or seams (a brief from `leo-executing-plans`), those are the confirmed seams. Under `leo-mode`, record the seams and why as a ruling in `decisions.tsv` instead of asking; the Tests lane reviews them. You can't test everything, so agreeing the seams up front is how testing effort lands on the critical paths and complex logic instead of every edge case.
-
-Ask: "What's the public interface, and which seams should we test?"
-
-Seam rules:
+Before writing any test, write down the seams under test and confirm them with the user. No test is written at an unconfirmed seam. When a plan task names its tests or seams (a brief from `leo-executing-plans`), those are the confirmed seams. Ask: "What's the public interface, and which seams should we test?"
 
 - Production code takes no parameter and exports nothing that only a test uses. When a test needs control, use an override the project already documents (a fake registered through the module's public switch, an environment stub, a stubbed global such as `fetch`, a frozen clock) or a real fixture. An injected clock, or a dependency nothing else can control, is the exception: name it in the seams list.
-- Never replace a parameter with a mock of an internal module path. It ties the test to the file layout, so a move breaks it while behavior is unchanged.
-- Before writing a test helper, look in the project's shared test support for one. A helper a second test file needs moves to shared support; it is not copied.
+- Do not replace a parameter with a mock of an internal module path: a file move then breaks the test while behavior is unchanged.
+- Before writing a test helper, look in the project's shared test support. A helper a second test file needs moves to shared support; it is not copied.
 
-When the shape of that interface is itself in question (how deep the module is, where the seam belongs, what the interface should expose), invoke `leo-codebase-design` for the vocabulary. It is the shared source of the module, interface, depth, seam, adapter, leverage and locality terms.
+When the interface shape is in question (module depth, seam placement, what to expose), use `leo-codebase-design` vocabulary.
 
 ## Anti-patterns
 
-| Pattern | Description |
-|---------|-------------|
-| **Implementation-coupled** | Mocks internal collaborators, tests private methods, or verifies through a side channel (querying DB instead of interface). Tell: test breaks when you refactor but behavior hasn't changed. |
-| **Tautological** | Assertion recomputes expected value the way code does (`expect(add(a,b)).toBe(a+b)`). Passes by construction, never disagrees. Expected values must come from independent source: known-good literal, worked example, spec. |
-| **Horizontal slicing** | Writing all tests first, then all implementation. Bulk tests verify _imagined_ behavior. Work in **vertical slices** instead: one test → one implementation → repeat. |
+When writing or changing any test, read [writing-good-tests.md](writing-good-tests.md) first: it covers naming the production change that would fail the test, asserting real behavior over mock behavior, keeping test-only code out of production classes, understanding a dependency's side effects before mocking it, and the three anti-patterns (implementation-coupled, tautological, horizontal slicing).
 
-When writing or changing any test, read [writing-good-tests.md](writing-good-tests.md) for the rules that keep tests honest:
-- Name the production change that would make the test fail, before writing it
-- Assert on real behavior, never on mock behavior
-- Keep test-only code in test utilities, out of production classes
-- Understand a dependency's side effects before mocking it
+## The Loop
 
-## Rules of the Loop
+One seam, one test, one minimal implementation per cycle; the next failing test is for the next slice, not a batch collected in advance. Every new behavior at a confirmed seam gets a test, not every new function, because a test per function pushes you to export internals. Cover edge cases and errors. Cleanup waits until the slices are green.
 
-| Rule | Meaning |
-|------|---------|
-| **Red before green** | Failing test exists first, then only enough code to pass it. Nothing speculative. |
-| **One slice at a time** | One seam, one test, one minimal implementation per cycle. Two behaviors in one RED test is a batch: split it, run the cycle twice. |
-| **Refactoring is not part of the loop** | Cleanup happens after the slices are green (`leo-simplify`). Reshaping mid-cycle mixes a behavior change with a structural one; neither gets watched failing. |
+Existing code has no tests: you are changing it, so add tests for it.
 
-## Red-Green
+Read [tdd-examples.md](tdd-examples.md) for a RED test example, and when stuck.
 
-### RED - Write Failing Test
+### RED: write one failing test
 
-Write one minimal test showing what should happen.
+One behavior; "and" in the name, or two behaviors, means a batch: split it and run the cycle twice. The name describes the behavior and shows the intended API. Use real code, with mocks only when unavoidable.
 
-```typescript
-// Good: clear name, real behavior, one thing
-test('retries failed operations 3 times', async () => {
-  let attempts = 0;
-  const operation = () => {
-    attempts++;
-    if (attempts < 3) throw new Error('fail');
-    return 'success';
-  };
-  expect(await retryOperation(operation)).toBe('success');
-  expect(attempts).toBe(3);
-});
+### Verify RED
 
-// Bad: vague name, asserts on the mock instead of the code
-test('retry works', async () => {
-  const mock = jest.fn().mockResolvedValueOnce('success');
-  await retryOperation(mock);
-  expect(mock).toHaveBeenCalledTimes(1);
-});
-```
+Run the one test file with the `test` command from `.agents/leo.md`, narrowed to that file (`<test command> path/to/test.test.ts`), not the whole suite. Confirm the test fails (not errors), with the expected message, because the feature is missing (not a typo). A test that passes is testing existing behavior: fix the test. A test that errors: fix the error and re-run until it fails correctly.
 
-**Requirements:**
-- One behavior. "and" in the name? Split it.
-- Name describes the behavior and shows the intended API
-- Real code (no mocks unless unavoidable)
+### GREEN: minimal code
 
-### Verify RED - Watch It Fail
+Write the simplest code that passes the test: no options, backoff or config it does not need, and no refactoring of other code.
 
-Run the one test file with the `test` command from `.agents/leo.md`, narrowed to that file, never the whole suite.
+### Verify GREEN
 
-```bash
-<test command> path/to/test.test.ts
-```
+Run the same single-file command. Confirm the test passes with pristine output (no errors, warnings). When it fails, fix the code, not the test. After three fix attempts that leave the same test red, stop: rethink the approach or the test's premise, and if that does not help, report BLOCKED with what you tried. 
 
-Confirm:
-- Test fails (not errors)
-- Failure message is expected
-- Fails because feature missing (not typos)
+Never skip, sleep or retry a flaky test until it passes. Find its root cause with `leo-diagnosing-bugs`; with no root cause found, delete the test and say why.
 
-**Test passes?** You're testing existing behavior. Fix test.
+After the last slice and before reporting, run the `test` suite scoped to the affected package and the `typecheck` command, whichever the package defines (with neither, the check the task names). Other tests that fail are fixed now. The full-repo run (`test`, `typecheck`, `lint`) belongs to whoever integrates the work, not to a delegated task.
 
-**Test errors?** Fix error, re-run until it fails correctly.
-
-### GREEN - Minimal Code (Vertical Slice)
-
-Write simplest code to pass the test. Don't add features (options, backoff, config for a retry that only needs "3 times"), refactor other code, or "improve" beyond the test.
-
-### Verify GREEN - Watch It Pass
-
-Same single-file command as RED. Confirm:
-- Test passes
-- Output pristine (no errors, warnings)
-
-**Test fails?** Fix code, not test.
-
-The `test` suite scoped to the affected package and the `typecheck` command run once, after the last slice, before reporting. Run whichever of the two the affected package defines. A change with neither runs the check the task names.
-
-**Test added after the code exists** (a gap found in review, a characterization test for code you are not changing; new production code still follows the Iron Law)? Prove it by mutation: break the behavior its title names, see the test fail at that assertion, restore the code. A test that stays green under that mutation asserts nothing; repair it or delete it.
-
-**Other tests fail?** Fix now. The full-repo run (`test`, `typecheck`, `lint`) belongs to whoever integrates the work, after integration, not to a delegated task.
-
-### Repeat
-
-Next failing test for next slice. Not a batch collected in advance. Every new behavior at a confirmed seam gets a test, not every new function: a test per function pushes you to export internals and test them directly. Cover edge cases and errors.
+A test added after the code exists (a gap found in review, a characterization test for code you are not changing; new production code still follows the Iron Law) is proved by mutation: break the behavior its title names, see the test fail at that assertion, restore the code. A test that stays green under that mutation asserts nothing; repair or delete it.
 
 ## After The Slices Are Green
 
-Cleanup belongs here, on the whole diff, never inside a cycle:
-
-- Remove duplication
-- Improve names
-- Extract helpers
-
-Tests stay green; no behavior a test does not already cover. This is `leo-simplify`, then `leo-trust-but-verify` before any claim of done.
-
-## Stop signs
-
-Any of these means: delete the code, start over with TDD.
-
-- Code written before its test, or a test "added later" or after the implementation. Tests-after pass immediately and prove nothing; they answer "what does this do?", not "what should this do?".
-- A test that passes immediately, or a failure you cannot explain. Return to RED.
-- "Too simple to test", "just this once", "this is different because...". Simple code breaks; the test takes 30 seconds.
-- "I already tested it manually" or "manual is faster". Manual testing leaves no record, cannot re-run, and misses edge cases.
-- "Deleting X hours of work is wasteful". Sunk cost; keeping code you cannot trust is the waste.
-- "Keep it as reference" or "adapt existing code". That is testing after. Delete means delete.
-- "Tests after achieve the same goals", "spirit not ritual", "TDD is dogmatic, I'm being pragmatic". Test-first is the pragmatic path: it finds bugs before commit and prevents regressions.
-- "Need to explore first". Fine; throw the exploration away, then start with TDD.
-- "Test is hard to write" or "TDD will slow me down". Hard to test means hard to use; listen to it. Debugging later is slower.
-- "Existing code has no tests". You are changing it, so add tests for it.
-- Cannot confirm all of: every new behavior at a confirmed seam has a test, each test watched failing for the expected reason, minimal code, all tests pass with pristine output, real code over mocks, edge cases and errors covered, confirmed seams, vertical slices, refactoring only after the slices. You skipped TDD. Start over.
-
-## When Stuck
-
-| Problem | Solution |
-|---------|----------|
-| Don't know how to test | Write wished-for API. Write assertion first. Ask the user, or under `leo-mode` raise a gate. |
-| Test too complicated | Design too complicated. Simplify interface. |
-| Must mock everything | Code too coupled. Use dependency injection. |
-| Test setup huge | Extract helpers. Still complex? Simplify design. |
-
-## Debugging Integration
-
-Bug found? Run `leo-diagnosing-bugs` first; its minimised repro becomes the failing test. Follow TDD cycle. Test proves fix and prevents regression.
-
-Never fix bugs without a test.
+Cleanup (remove duplication, improve names, extract helpers) runs on the whole diff, never inside a cycle, since reshaping mid-cycle mixes a behavior change with a structural one. Tests stay green, and no behavior goes uncovered. This is `leo-simplify`, then `leo-trust-but-verify` before any claim of done.

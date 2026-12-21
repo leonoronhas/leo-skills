@@ -1,6 +1,6 @@
 ---
 name: leo-harden
-description: Use when the user asks to harden what they built, such as a feature, a branch, or a whole app that works in the happy case and now has to be dependable. Flags scope to cut, agrees a table of the 5 to 10 things it must do, writes a project-local harden-<name> skill that tests the table and reports, then fixes and reruns until every row passes. Use for /leo-harden, "harden this", or "harden what I built".
+description: Use when the user asks to harden what they built: cuts scope, agrees a 5 to 10 row must-do table, tests it until every row passes. For /leo-harden.
 argument-hint: "[what to harden; default is the diff against the base branch]"
 ---
 
@@ -8,9 +8,7 @@ argument-hint: "[what to harden; default is the diff against the base branch]"
 
 **Original.**
 
-## Before you start
-
-Read `.agents/leo.md` first. If it does not exist, run `leo-setup`, then continue.
+**Adapter:** read `.agents/leo.md` first; if it is missing, run `leo-setup`.
 
 Fields used: `test`, `dev`, `dev-url`, `login`, `verify-skill`, `base-branch`.
 
@@ -50,8 +48,6 @@ Write 5 to 10 rows: the things the target has to do, most important first. Anyth
 
 Show the table and wait for the user to approve or edit it. Do not test before that.
 
-**Under `leo-mode`.** Write the cut list and the table to `gates.md`. Continue with the table as proposed, and make no cut before a yes.
-
 ## 3. Write the skill that tests the table
 
 Write `harden-<name>/SKILL.md` in the folder your agent loads project skills from (where an existing project skill lives, when the repo has one). Frontmatter: `name: harden-<name>` and a description naming the target and when to run it. The body has no placeholders:
@@ -71,8 +67,6 @@ A `not run` row is not a bug. Ask the user for the missing prerequisite, such as
 For each failing row, find the root cause with `leo-diagnosing-bugs` and land the fix with `leo-tdd`. Then rerun the whole table, not only the fixed row: a fix can break a row that passed.
 
 Count fix attempts per row. When a row still fails after 3 attempts, stop fixing it. Tell the user what you tried and what each attempt showed, and suggest cutting the feature. On a yes, remove the feature and its row, update the generated skill, and rerun. On a no, ask how to proceed.
-
-**Under `leo-mode`.** Write a missing prerequisite or a cut suggestion to `gates.md`, keep fixing the other rows, and remove nothing before a yes.
 
 ## 5. Stop
 

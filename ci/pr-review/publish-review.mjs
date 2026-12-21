@@ -85,16 +85,16 @@ export function readReviewFindings(filePath) {
     }
 }
 
+// The class is a short category the reviewer names (race, null-deref, authz), so the same
+// defect keeps one fingerprint across reviews however it is worded. Output without a class
+// falls back to its severity.
+export function findingClass(finding) {
+    const raw = String(finding.class ?? finding.severity ?? '')
+    return raw.toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'finding'
+}
+
 export function fingerprintFinding(finding) {
-    const parts = [
-        finding.path,
-        finding.line,
-        finding.end_line ?? '',
-        finding.severity,
-        finding.problem,
-        finding.fix,
-        finding.suggestion ?? ''
-    ]
+    const parts = [finding.path, anchorLine(finding), findingClass(finding)]
     return createHash('sha256').update(parts.join('\u0000')).digest('hex').slice(0, 16)
 }
 
@@ -145,11 +145,12 @@ export function findingPrompt(finding) {
 // person or an agent applies it themselves.
 export function renderFindingBody(finding) {
     const lines = [
-        `${MARKER_PREFIX} finding:${fingerprintFinding(finding)} -->`,
-        `${SEVERITY_LABELS[finding.severity]} — ${escapeInline(finding.problem)}.`,
-        '',
-        `${escapeInline(finding.fix)}.`
+        `${MARKER_PREFIX} finding:${fingerprintFinding(finding)} class:${findingClass(finding)} -->`,
+        `${SEVERITY_LABELS[finding.severity]} — ${escapeInline(finding.problem)}.`
     ]
+    if (finding.pre_existing === true)
+        lines.push('', '_pre-existing: this is on the base branch too; the diff did not introduce it._')
+    lines.push('', `${escapeInline(finding.fix)}.`)
     if (finding.suggestion) {
         const range =
             anchorLine(finding) === finding.line
@@ -189,7 +190,14 @@ export function toReviewComment(finding) {
 // another bot could quote our marker; and anything without a marker at all.
 export const PUBLISHER_LOGINS = ['github-actions[bot]']
 
-export function planReviewComments(findings, comments = [], publisherLogins = PUBLISHER_LOGINS) {
+// A scoped second review read only the fix diff, so an earlier thread it did not repeat is still
+// open, not stale: it stays.
+export function planReviewComments(
+    findings,
+    comments = [],
+    publisherLogins = PUBLISHER_LOGINS,
+    { scoped = false } = {}
+) {
     const repliedTo = new Set(comments.map((comment) => comment.in_reply_to_id).filter(Boolean))
     const live = new Map()
     const stale = []
@@ -200,7 +208,7 @@ export function planReviewComments(findings, comments = [], publisherLogins = PU
     for (const comment of comments) {
         if (comment.user?.type !== 'Bot') continue
         if (!publisherLogins.includes(comment.user?.login)) continue
-        const fingerprint = /finding:([0-9a-f]{16}) -->/.exec(comment.body ?? '')?.[1]
+        const fingerprint = FINDING_MARKER.exec(comment.body ?? '')?.[1]
         if (!fingerprint) continue
         if (live.has(fingerprint)) retire(comment)
         else live.set(fingerprint, comment)
@@ -220,9 +228,41 @@ export function planReviewComments(findings, comments = [], publisherLogins = PU
         create.push(finding)
     }
 
-    for (const comment of live.values()) retire(comment)
+    if (!scoped) for (const comment of live.values()) retire(comment)
 
     return { create, keep, delete: stale }
+}
+
+const FINDING_MARKER = /finding:([0-9a-f]{16})(?: class:([a-z0-9-]+))? -->/
+
+function unescapeInline(value) {
+    return value
+        .replace(/\\([\\`*_[\]{}()#!|])/g, '$1')
+        .replace(/&lt;/g, '<')
+        .replace(/&gt;/g, '>')
+        .replace(/&amp;/g, '&')
+        .replace(/\u200b/g, '')
+}
+
+// What the first review reported, read back from our own inline comments, for the second
+// review's context. Comments from anyone else, or without our marker, are not findings.
+export function earlierFindings(comments = [], publisherLogins = PUBLISHER_LOGINS) {
+    const out = []
+    for (const comment of comments) {
+        if (comment.user?.type !== 'Bot' || !publisherLogins.includes(comment.user?.login)) continue
+        const marker = FINDING_MARKER.exec(comment.body ?? '')
+        if (!marker) continue
+        const head = /\*\*(bug|risk|question)\*\* — (.*)\.$/m.exec(comment.body)
+        if (!head) continue
+        out.push({
+            path: comment.path,
+            line: comment.line ?? comment.original_line,
+            severity: head[1],
+            class: marker[2] ?? head[1],
+            problem: unescapeInline(head[2])
+        })
+    }
+    return out
 }
 
 export function countBySeverity(findings) {
@@ -248,6 +288,11 @@ export function parseReviewsUsed(body) {
 
 export function readReviewsUsed(comments = []) {
     return parseReviewsUsed(findStatusComment(comments)?.body)
+}
+
+// The head the last review saw, from the status comment's marker; the second review diffs from it.
+export function readReviewedHead(comments = []) {
+    return /head:([0-9a-f]{7,64}) reviews:/.exec(findStatusComment(comments)?.body ?? '')?.[1] ?? ''
 }
 
 export function reviewSummaryPrompt(skills) {
@@ -306,7 +351,8 @@ export function renderStatusComment({
     }
 
     const counts = countBySeverity(findings)
-    const inlineCount = findings.length - unanchored.length
+    const offDiff = findings.filter((finding) => finding.in_diff === false)
+    const inlineCount = findings.length - unanchored.length - offDiff.length
     lines.push(
         `Reviewed \`${escapeInline(headSha.slice(0, 12))}\` — review ${reviewsUsed} of ${MAX_REVIEWS}.`
     )
@@ -321,6 +367,15 @@ export function renderStatusComment({
         lines.push('', `Could not be attached to the diff (${inspect}):`)
         lines.push(
             ...unanchored.map(
+                (finding) =>
+                    `- ${escapeInline(finding.path)}:L${finding.line}: ${SEVERITY_SHORT_LABELS[finding.severity]}: ${escapeInline(finding.problem)}. ${escapeInline(finding.fix)}.`
+            )
+        )
+    }
+    if (offDiff.length > 0) {
+        lines.push('', 'Pre-existing, outside this diff (on the base branch too):')
+        lines.push(
+            ...offDiff.map(
                 (finding) =>
                     `- ${escapeInline(finding.path)}:L${finding.line}: ${SEVERITY_SHORT_LABELS[finding.severity]}: ${escapeInline(finding.problem)}. ${escapeInline(finding.fix)}.`
             )

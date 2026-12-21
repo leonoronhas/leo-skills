@@ -11,7 +11,7 @@ Evidence-first engineering skills for coding agents. Install, run `leo-setup` on
 | Mode | `leo-mode` |
 | Think | `leo-explain`, `leo-brainstorming`, `leo-grilling`, `leo-domain-modeling`, `leo-codebase-design`, `leo-prototype`, `leo-research` |
 | Plan | `leo-writing-plans` |
-| Build | `leo-executing-plans`, `leo-tdd`, `leo-diagnosing-bugs`, `leo-simplify`, `leo-untangle-codebase`, `leo-worktrees`, `leo-resolving-merge-conflicts` |
+| Build | `leo-executing-plans`, `leo-tdd`, `leo-diagnosing-bugs`, `leo-simplify`, `leo-untangle-codebase`, `leo-performance-tuning`, `leo-worktrees`, `leo-resolving-merge-conflicts` |
 | Review | `leo-gauntlet`, `leo-code-review`, `leo-security-review`, `leo-performance-review`, `leo-live-check`, `leo-receiving-review`, `leo-pr-review` |
 | Verify | `leo-trust-but-verify`, `leo-harden` |
 | Ship | `leo-finishing-branch`, `leo-handoff` |
@@ -65,7 +65,7 @@ Run `leo-setup` once per repo. It inspects the repo, shows a field table with ea
 |---|---|---|
 | 1 | `leo-brainstorming` | Explores intent, requirements, and design before any build work. |
 | 2 | `leo-writing-plans` | Turns a spec into a multi-step plan before code is touched. |
-| 3 | `leo-executing-plans` | Dispatches a fresh implementer per task, reviews each diff. |
+| 3 | `leo-executing-plans` | Runs each task inline or through a fresh implementer, checks each diff. |
 | 4 | `leo-gauntlet` | Full pre-merge gate; writes a report keyed to the working tree. |
 | 5 | `leo-finishing-branch` | Offers merge, pull request, keep, or discard. A PR needs a passing gauntlet report. |
 
@@ -80,16 +80,18 @@ Stages run in this order, so reviews see final code.
 | # | Stage | Notes |
 |---|---|---|
 | 1 | `leo-simplify` | Runs first. |
-| 2 | Review lanes: bugs, standards, spec, security, performance, tests | One reviewer per lane, in parallel, on the same diff. A cross-vendor verifier confirms or refutes each finding at `medium` or above. Security, performance, spec, and tests run only when the diff touches their area. |
+| 2 | Review: one Code lane (bugs, standards, spec), plus Security and Performance on matching paths | At most 3 reviewers, in parallel, on the same diff. Security and Performance run when the diff touches the adapter's `security-paths` or `performance-paths`, read from the base branch; a blank `security-paths` runs Security on every diff, inline for a small one. The orchestrator runs the Tests check (`base-head`) itself. A diff of about 50 lines or fewer that touches no risk, security, migration or agent-instruction path (with a blank `security-paths`, also no auth, session or permission code, entry point, tenant-scoped query, or dependency manifest or lockfile) is reviewed inline by the orchestrator, with no lane subagents (`scale: small` in the report). A cross-vendor verifier confirms or refutes each finding at `high` or above; the orchestrator checks `medium` findings itself. |
 | 3 | `leo-live-check` | Customer-facing changes only. |
-| 4 | `leo-trust-but-verify` | Runs last; reruns the checks itself and returns the verdict. |
+| 4 | `leo-trust-but-verify` | Runs last, once, after the auto-fix loop: the only full run of the checks (`verify --full`) for the pull request. Returns the verdict. |
 
 A stage that cannot run is reported `not run: <reason>` and fails the result. Only stage 3, and stage 1b when nothing is configured, may be skipped.
+
+**One heavy check at a time.** `verify`, `base-head` and `commit-proof` run typecheck, test and build behind a machine-wide lock (`heavy-lock`, a directory in `~/.cache/leo`; set `LEO_LOCK_DIR` where that is not writable), so several sessions queue instead of exhausting memory together.
 
 **Auto-fix limits**
 
 - Fixes confirmed findings only: the agent reads the code and reproduces or traces each finding first.
-- Judgment calls (design, security tradeoff, behavior change, ambiguous requirement) are reported, never fixed.
+- Judgment calls (the current behavior may be what was meant: a design choice, an auth or access rule, a security tradeoff, an ambiguous requirement) are reported, never fixed. A bug is never a judgment call, even when its fix involves a choice.
 - Behavior fixes go through `leo-tdd`: failing test first.
 - At most 2 rounds. Findings still open after round 2 go in the report.
 - Never commits, pushes, or stages. Every edit is listed in the report.
@@ -100,15 +102,15 @@ Runs only when a changed path matches a `customer-facing` glob. It is skipped wh
 
 **PR gate**
 
-The report is written to `.agents/gauntlet/<tree-hash>.md`. Its first lines are `tree:`, `verdict: PROVEN|NOT YET|CAN'T PROVE`, and `result: pass|fail`. `result: pass` needs verdict `PROVEN` and no open `high` or `blocker` finding. The hash covers HEAD plus all working-tree changes, so any later edit invalidates the report. `leo-finishing-branch` refuses to open a PR without a passing report for the current tree; there is no size exemption. Merge is not gated, but the gate result is stated before merging.
+The report is written to `.agents/gauntlet/<tree-hash>.md`. Its first lines are `tree:`, `verdict: PROVEN|NOT YET|CAN'T PROVE`, and `result: pass|fail`. `result: pass` needs verdict `PROVEN` and no open `high` or `blocker` finding. The hash covers HEAD plus all working-tree changes, so any later edit invalidates the report. `leo-finishing-branch` refuses to open a PR without a passing report for the current tree; there is no size exemption. Because reports are git-ignored, the PR description carries `Verified: gauntlet <tree> PROVEN` (or `Verified: none`). A rerun reuses a PR already open for the branch instead of opening a second. Merge is not gated, but the gate result is stated before merging.
 
-**Subagent model.** The adapter's `subagent-model` if set, else one tier below the parent's model in the same vendor family.
+**Subagent model.** Do the work yourself by default and delegate a whole piece when it pays (parallel work, a wide read, a run that would flood the context). The gauntlet's review lanes on a full diff always run as subagents. A delegated agent uses the adapter's `subagent-model` if set, else one tier below the parent's model in the same vendor family. The rule lives once, in `leo-setup`; other skills point to it.
 
 ## PR review in CI
 
 `leo-pr-review` runs in GitHub Actions on Codex. It checks each PR against the base-commit rules, the standards router, and the linked issue, then posts inline comments on the diff and one status comment. It is advice, never a gate: every step is `continue-on-error`.
 
-Runs on non-draft PRs from the same repo. Skips empty and docs-only diffs, and diffs over 60 files or 3000 lines. Two reviews per PR; the first runs at full depth.
+Runs on non-draft PRs from the same repo. Skips empty and docs-only diffs; a diff over 60 files or 3000 lines is reviewed at full depth, not skipped. Two reviews per PR: the first runs at full depth, and the second reads only the fixes since the first and repeats none of its findings. A finding keeps its thread across reviews by path, line and defect class, not wording. A bug already on the base branch is posted with a pre-existing tag.
 
 **Setup**
 
@@ -127,6 +129,7 @@ Runs on non-draft PRs from the same repo. Skips empty and docs-only diffs, and d
 
     Without Linear, `#N` GitHub issues are used through the built-in `GITHUB_TOKEN`.
 6. Merge to the base branch. It reviews PRs opened after that.
+7. Optional: turn on GitHub's "Require conversation resolution before merging" for the base branch, so an unanswered review thread blocks the merge while the review itself stays advice.
 
 ## Trigger eval
 

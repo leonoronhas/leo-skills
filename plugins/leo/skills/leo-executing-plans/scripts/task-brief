@@ -1,32 +1,65 @@
 #!/usr/bin/env bash
 # Extract one task's full text from a plan into a file the implementer reads
 # in one call, so the task text never passes through the parent's context.
-# A task starts at a heading "Task <N>" (any level) outside code fences and
-# ends at the next "Task <M>" heading.
+# A task starts at a heading "Task <ID>" (any level) outside code fences and
+# ends at the next task heading. ID is a whole token up to a space or colon
+# (6, 6b, A1, 2.1), so Task 6 never pulls Task 6b. A fence closes only on a
+# fence of the same character at least as long; a fence that never closes is
+# closed at the next task heading, so it cannot swallow the tasks after it.
 #
-# Usage: task-brief PLAN_FILE TASK_NUMBER
+# Usage: task-brief PLAN_FILE TASK_ID
 # Writes <workspace>/task-<N>-brief.md and prints its path.
 set -euo pipefail
 
 if [ $# -ne 2 ]; then
-  echo "usage: task-brief PLAN_FILE TASK_NUMBER" >&2
+  echo "usage: task-brief PLAN_FILE TASK_ID" >&2
   exit 2
 fi
 
 plan=$1
 n=$2
 [ -f "$plan" ] || { echo "no such plan file: $plan" >&2; exit 2; }
+git rev-parse --show-toplevel > /dev/null 2>&1 || { echo "task-brief: not inside a git repository; run it from the working tree" >&2; exit 2; }
 
 # Run through bash: extractors may strip exec bits from installed scripts.
 dir=$("${BASH:-bash}" "$(cd "$(dirname "$0")" && pwd)/plan-workspace" "$plan")
 out="$dir/task-${n}-brief.md"
 
 awk -v n="$n" '
-  /^```/ { infence = !infence }
-  !infence && /^#+[ \t]+Task[ \t]+[0-9]+/ {
-    intask = ($0 ~ ("^#+[ \t]+Task[ \t]+" n "([^0-9]|$)"))
+  function fence(line) { return match(line, /^(```+|~~~+)/) ? substr(line, 1, RLENGTH) : "" }
+  function task_id(line,   id) {
+    if (!match(line, /^#+[ \t]+Task[ \t]+[^ \t:]+/)) return ""
+    id = substr(line, 1, RLENGTH); sub(/^#+[ \t]+Task[ \t]+/, "", id); sub(/\.+$/, "", id)
+    return id
   }
-  intask { print }
+  { lines[NR] = $0 }
+  END {
+    # closes[i]: the fence opened at line i has a closer somewhere after it.
+    for (i = 1; i <= NR; i++) {
+      f = fence(lines[i]); if (f == "") continue
+      for (j = i + 1; j <= NR; j++) {
+        g = fence(lines[j])
+        if (g != "" && substr(g, 1, 1) == substr(f, 1, 1) && length(g) >= length(f) && lines[j] ~ /^[`~]+[ \t]*$/) { closes[i] = 1; break }
+      }
+    }
+    open = ""; unclosed = 0; intask = 0
+    for (i = 1; i <= NR; i++) {
+      line = lines[i]; id = task_id(line)
+      if (open != "") {
+        g = fence(line)
+        if (g != "" && substr(g, 1, 1) == substr(open, 1, 1) && length(g) >= length(open) && line ~ /^[`~]+[ \t]*$/) open = ""
+        else if (unclosed && id != "") open = ""
+        else { if (intask) print line; continue }
+        if (open == "" && id == "") { if (intask) print line; continue }
+      } else if ((f = fence(line)) != "") {
+        open = f; unclosed = !closes[i]
+        if (intask) print line
+        continue
+      }
+      if (id != "") intask = (id == n)
+      if (intask) print line
+    }
+  }
 ' "$plan" > "$out"
 
 if [ ! -s "$out" ]; then

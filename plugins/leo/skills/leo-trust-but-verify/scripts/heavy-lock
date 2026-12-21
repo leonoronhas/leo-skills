@@ -1,0 +1,101 @@
+#!/usr/bin/env bash
+# Run COMMAND while holding a machine-wide lock, so heavy checks (typecheck,
+# test, build) from several sessions run one at a time instead of together.
+# Exits with COMMAND's exit code.
+#
+# The lock is a directory, taken with mkdir (atomic on macOS and Linux; no
+# flock). Its pid file names the holder. A lock whose holder is dead, or whose
+# pid file is still missing after 5 seconds, is stale and is taken over.
+#
+#   LEO_LOCK_DIR          where heavy.lock lives (default ~/.cache/leo)
+#   LEO_LOCK_TIMEOUT      seconds to wait before giving up (default 1800);
+#                         on timeout prints "heavy-lock: timed out ..." and
+#                         exits 3 without running COMMAND
+#   LEO_HEAVY_LOCK_HELD   set to 1 for COMMAND; when already 1, COMMAND runs
+#                         directly, so a check inside a check cannot deadlock
+#
+# Usage: heavy-lock COMMAND [ARGS...]
+set -uo pipefail
+
+if [ $# -eq 0 ]; then
+  echo "usage: heavy-lock COMMAND [ARGS...]" >&2
+  exit 2
+fi
+
+if [ "${LEO_HEAVY_LOCK_HELD:-}" = 1 ]; then
+  "$@"
+  exit $?
+fi
+
+dir=${LEO_LOCK_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/leo}
+lock=$dir/heavy.lock
+timeout=${LEO_LOCK_TIMEOUT:-1800}
+
+if ! mkdir -p "$dir" 2>/dev/null || [ ! -w "$dir" ]; then
+  echo "heavy-lock: cannot write the lock dir $dir; set LEO_LOCK_DIR to a writable directory" >&2
+  exit 2
+fi
+
+waited=0
+missing=0
+said=0
+while ! mkdir "$lock" 2>/dev/null; do
+  holder=$(cat "$lock/pid" 2>/dev/null || true)
+  stale=0
+  if [ -z "$holder" ]; then
+    # The holder writes its pid right after mkdir; give it 5 seconds.
+    [ "$missing" -ge 5 ] && stale=1
+  elif ! kill -0 "$holder" 2>/dev/null && ! ps -p "$holder" > /dev/null 2>&1; then
+    # kill -0 also fails on a live process we may not signal; ps says if it exists.
+    stale=1
+  fi
+  if [ "$stale" -eq 1 ]; then
+    moved="$lock.stale.$$.$RANDOM"
+    if mv "$lock" "$moved" 2>/dev/null; then
+      # Another waiter may have replaced the stale lock with a live one
+      # between our read and the mv: put a live one back.
+      if [ "$(cat "$moved/pid" 2>/dev/null || true)" != "$holder" ]; then
+        mv "$moved" "$lock" 2>/dev/null
+      fi
+      rm -rf "$moved"
+    fi
+    missing=0
+    continue
+  fi
+  if [ "$said" -eq 0 ]; then
+    echo "heavy-lock: waiting for heavy check held by pid ${holder:-unknown}" >&2
+    said=1
+  fi
+  if [ "$waited" -ge "$timeout" ]; then
+    echo "heavy-lock: timed out after ${timeout}s waiting for pid ${holder:-unknown}; did not run: $*" >&2
+    exit 3
+  fi
+  step=2
+  [ $((timeout - waited)) -lt "$step" ] && step=$((timeout - waited))
+  sleep "$step"
+  waited=$((waited + step))
+  if [ -z "$holder" ]; then missing=$((missing + step)); else missing=0; fi
+done
+
+echo "$$" > "$lock/pid"
+child=''
+# Both functions run from the traps below, which shellcheck cannot see.
+# shellcheck disable=SC2317,SC2329
+release() {
+  [ "$(cat "$lock/pid" 2>/dev/null || true)" = "$$" ] && rm -rf "$lock"
+}
+# shellcheck disable=SC2317,SC2329
+on_signal() {
+  [ -n "$child" ] && kill "$child" 2>/dev/null
+  exit "$1"
+}
+trap release EXIT
+trap 'on_signal 130' INT
+trap 'on_signal 143' TERM
+
+export LEO_HEAVY_LOCK_HELD=1
+# Run in the background and wait, so a signal reaches the trap at once.
+"$@" <&0 &
+child=$!
+wait "$child"
+exit $?

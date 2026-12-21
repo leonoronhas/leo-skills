@@ -34,6 +34,17 @@ test('claude target copies into ~/.claude/skills', () => {
     assert.equal(lstatSync(join(repo.home, '.claude/skills/leo-a')).isSymbolicLink(), false)
 })
 
+test('install keeps skills as siblings, so leo-mode scripts reach heavy-lock by a relative path', () => {
+    const repo = fakeRepo()
+    for (const [skill, file] of [['leo-trust-but-verify', 'scripts/heavy-lock'], ['leo-mode', 'scripts/base-head']]) {
+        mkdirSync(join(repo.root, 'plugins/leo/skills', skill, 'scripts'), { recursive: true })
+        writeFileSync(join(repo.root, 'plugins/leo/skills', skill, 'SKILL.md'), `---\nname: ${skill}\ndescription: X.\n---\n`)
+        writeFileSync(join(repo.root, 'plugins/leo/skills', skill, file), '#!/usr/bin/env bash\n')
+    }
+    assert.equal(run(repo, ['--target', 'claude']).status, 0)
+    assert.ok(existsSync(join(repo.home, '.claude/skills/leo-mode/scripts/../../leo-trust-but-verify/scripts/heavy-lock')))
+})
+
 test('--link symlinks instead of copying', () => {
     const repo = fakeRepo()
     assert.equal(run(repo, ['--target', 'claude', '--link']).status, 0)

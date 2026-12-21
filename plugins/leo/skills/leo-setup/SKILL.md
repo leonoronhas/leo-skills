@@ -7,62 +7,50 @@ description: Use first in any repo without `.agents/leo.md`, or when project fac
 
 **Original.**
 
-The skills ship the method; the repo supplies the facts. This skill writes those facts down once, in `.agents/leo.md`, so no other skill guesses a command, a branch, or a path.
+The skills ship the method; the repo supplies the facts. This skill writes them once in `.agents/leo.md`, so no skill guesses a command, branch, or path.
 
 <!-- leo:subagent-model -->
-**Subagent model.** Use `subagent-model` from `.agents/leo.md` when it is set. Otherwise use one tier below your own model in the same vendor family; if you are already on the smallest tier, or cannot name your own model, use your own model. Delegate only read-heavy, independent work; design, security judgment, and final verification stay with you.
+**Subagent model.** Do the work yourself by default. Delegate when it pays: independent pieces that can run in parallel, a wide search or long read whose details you will not need again, or a run whose output would flood your context. Keep small work inline: one-file edits, git and gh commands, reading a diff, posting a comment. A delegated agent gets a whole coherent piece (build, check, report), not one step, because each fresh agent pays to rebuild context; hand it what it lacks, not context you already hold, and run standalone `leo-code-review` checks yourself or in a fork. Finished work still gets one independent check: the gauntlet's review, whose lanes on a full diff always run as subagents, and its final verify. A delegated agent uses `subagent-model` from `.agents/leo.md` when it is set; otherwise one tier below your own model in the same vendor family, or your own model when you are on the smallest tier or cannot name it.
 <!-- /leo:subagent-model -->
 
 ## Inspect
 
-Read, do not run, unless a step says otherwise. Independent reads may go to subagents.
+Read; do not run. Independent reads may go to subagents.
 
-| Look at | Yields |
-|---|---|
-| `package.json` scripts, `Makefile`, `pyproject.toml`, `Cargo.toml`, `go.mod` | `install`, `test`, `lint`, `lint-fix`, `format`, `typecheck`, `build`, `dev` |
-| `.github/workflows/` | Which commands CI enforces; the canonical check names; `ci-runs-checks` |
-| A monorepo task runner (Turbo, Nx, Bazel, Lerna) | `typecheck-changed`: its form of `typecheck` limited to packages changed against `base-branch` plus their dependents (Turbo `--affected`, `nx affected`). When `typecheck` runs packages in parallel with no cap, note it: several agent sessions type-checking at once can exhaust machine memory, and a concurrency cap (Turbo `--concurrency`) fixes it |
-| Dev dependencies and scripts for unused-code, cycle, or copy detection | `unused-code`, `cycles`, `copies` |
-| `git symbolic-ref refs/remotes/origin/HEAD` | `base-branch` |
-| AGENTS.md, CLAUDE.md | `rules-files`, any standards router, `formatting-owner` (a commit hook or a command), issue-ID pattern, risk areas already named |
-| `docs/adr/`, `CONTEXT.md` | `adr-dir`, `domain-terms` |
-| Lockfiles, framework configs, dependency lists | `data-layer`, `auth`, `vendors`, `frontend-runtime`, `mobile-runtime`, budget and index-check scripts |
-| `tsconfig.json` at the root or in any workspace package | Whether the TypeScript standards step below applies |
+Read `inspect.md` for what to look at and the field each file yields.
 
 A value found in two places that disagree is a question, not a pick.
 
 ## Propose
 
-Fill every field of the template below from the inspection. Show a table before writing anything:
+Fill every template field from the inspection, and show this table before writing anything:
 
 | Field | Value | Source file |
 |---|---|---|
 
-Ask one question per field you cannot infer, one at a time, each with a recommendation. Never guess a command: a wrong value here is repeated by every skill that reads it. Leave a field blank when it does not apply.
+Ask one question at a time per field you cannot infer, each with a recommendation. Never guess a command: every skill repeats a wrong value. Leave a field blank when it does not apply.
 
 Always ask, whatever the inspection found:
 
 - **Risk areas.** Which parts of this system must never change without `leo-grilling`? Names only (e.g. tenancy, payments, outbound sends), never how they could be attacked.
 - **Customer-facing globs.** Which paths change something a customer sees or receives: UI directories, public API routes, email, SMS, or PDF templates.
 
-Also ask `specs-plans-tracked` (`yes` or `no`) and, for `login` under Live check, keep the default: the agent never types passwords and asks the user to log in.
+Also ask `specs-plans-tracked` (`yes` or `no`). Keep the default `login`: the agent never types passwords and asks the user to log in.
 
-**Under `leo-mode`.** Do not hold the run on this interview. Fill every field the inspection supports and leave the rest blank; still never guess a command. Write `.agents/leo.md`, then raise one batched gate in `gates.md` with your proposed values for Risk areas, customer-facing globs, `specs-plans-tracked`, the routing block, and the standards download. Until the user answers, treat every changed path as risky and customer-facing, which runs `leo-grilling`, the Security lane, and `leo-live-check` rather than skipping them. Neither the routing block nor the standards download happens before a yes.
+`unused-code`, `cycles` and `copies` are the project's own checks (unused exports, files and dependencies; import cycles; copied code). Fill them only from tools the repo already has; add no dependency. `gate` is the one local command that runs everything CI runs. `ci-runs-checks` is `yes` only when CI runs these commands, `no` when there is no CI or it skips them.
 
-`unused-code`, `cycles` and `copies` are the project's own mechanical checks (unused exports, files and dependencies; import cycles; copied code). Fill them only from tools the repo already has; never add a dependency here. `gate` is the one local command that runs everything CI runs. `ci-runs-checks` is `yes` only when CI runs these commands, and `no` when there is no CI or it skips them; `leo-gauntlet` and `leo-code-review` read these fields.
-
-Do not run the proposed commands: `format` and `lint-fix` rewrite files, and `dev` never exits. Confirm each one resolves instead (the script exists in its manifest, or the binary is on `PATH`) and mark any that do not.
+Do not run the proposed commands (`format` and `lint-fix` rewrite files, `dev` never exits). Confirm each resolves (the script exists in its manifest, or the binary is on `PATH`) and mark any that do not.
 
 ## Write
 
 Create `.agents/leo.md` from the template below with the confirmed values. Keep the template's field names exactly.
 
-It never contains vulnerability details, secrets, tokens, or environment values. Risk areas and vendors are names only. If a value you were about to write looks like a credential, leave it out.
+It holds no vulnerability details, secrets, tokens, or environment values, and risk areas and vendors are names only. Leave out any value that looks like a credential.
 
 ## Ignore
 
 - When `specs-plans-tracked: no`, append the `specs` and `plans` paths to `.gitignore`.
-- Always create `.agents/gauntlet/` with a self-ignoring `.gitignore`, so reports never reach a commit and nothing under `.git/` is written:
+- Create `.agents/gauntlet/` with a self-ignoring `.gitignore`, so reports never reach a commit and nothing under `.git/` is written:
 
 ```bash
 mkdir -p .agents/gauntlet
@@ -71,7 +59,7 @@ printf '*\n' > .agents/gauntlet/.gitignore
 
 ## Routing
 
-Skills only fire when the agent picks them; an obvious-looking bug gets fixed without one. The routing block makes the triggers always-on. Ask: "Add the leo routing block to AGENTS.md?" On yes:
+The routing block makes the triggers always-on, since skills fire only when the agent picks them. Ask: "Add the leo routing block to AGENTS.md?" On yes:
 
 - Create `AGENTS.md` at the repo root if it does not exist.
 - Insert the block below, or replace the existing block between the markers on a rerun. Leave the rest of the file untouched.
@@ -101,36 +89,23 @@ Project facts live in `.agents/leo.md`. Use the matching leo-* skill whenever a 
 
 ## Rerun
 
-When `.agents/leo.md` already exists, treat it as the baseline. Run Inspect and Propose, then show a diff between the file and the proposed one. Ask before overwriting. Fields the user edited by hand and inspection did not contradict stay as they are.
+When `.agents/leo.md` exists, it is the baseline. Run Inspect and Propose, show a diff against the proposed file, and ask before overwriting. Hand edits that inspection did not contradict stay.
 
 ## TypeScript standards
 
-Applies when `tsconfig.json` exists (at the root or in any workspace package) and no standards router is found. A repo with its own standards keeps them: set `standards-router` to that entry file, set `rule-id-convention` to whatever it uses, and fetch nothing.
-
-Otherwise ask: "Fetch leonoronhas/typescript-standards into docs/standards/?" (the path is confirmable). Nothing is downloaded before a yes. On yes:
-
-```bash
-sha=$(git ls-remote https://github.com/leonoronhas/typescript-standards refs/heads/main | cut -f1)
-mkdir -p docs/standards
-curl -fsSL --max-time 60 "https://codeload.github.com/leonoronhas/typescript-standards/tar.gz/$sha" | tar -xz --strip-components=1 -C docs/standards
-test -f docs/standards/AGENTS.md
-```
-
-If any step fails, stop and report; do not write the fields. On success set:
-
-- `standards-router: docs/standards/AGENTS.md`
-- `standards-source: leonoronhas/typescript-standards@<sha>`
-- `rule-id-convention: typescript-standards IDs, e.g. TS-003, SEC-007`
-
-On a rerun with `standards-source` set, read the latest `main` sha the same way. If it equals the recorded one, do nothing. Otherwise fetch it into a temp directory, show `git diff --no-index --stat docs/standards <temp dir>`, and ask before replacing. On yes, replace the directory and update `standards-source` to the new sha.
+Read `typescript-standards.md` when `tsconfig.json` exists (at the root or in any workspace package), on every run, including a rerun with `standards-source` set. Nothing is written to `docs/standards/` before the user says yes, and a failed step stops and is reported.
 
 ## Verification skill
 
-When `customer-facing` has entries and `verify-skill` is blank, offer to create one with `leo-verification-skill`, so agents drive the app the same way every time. Under `leo-mode`, the offer goes in the setup gate.
+When `customer-facing` has entries and `verify-skill` is blank, offer to create one with `leo-verification-skill`, so agents drive the app the same way every time.
+
+## Permissions for unattended runs
+
+`leo-mode` runs unattended only when its limits live in permission settings. Read `permissions.md` and propose an allow and deny list from the resolved commands; write it only on the user's yes.
 
 ## Finish
 
-Report: the files written or changed (including `AGENTS.md`/`CLAUDE.md` for routing), the fields left blank and why, commands that did not resolve, and any ignore entries added. Do not commit.
+Report the files written or changed (including `AGENTS.md` and `CLAUDE.md`), fields left blank and why, commands that did not resolve, and ignore entries added. Do not commit.
 
 ## Template
 
@@ -192,12 +167,20 @@ Project facts for leo-* skills. Written by `leo-setup`; edit freely. Leave a fie
 - mobile-runtime:
 - bundle-budget-command:
 - index-check-command:
+- benchmark-command:
 
 ## Live check
 - dev-url:
 - login: ask the user to log in
 - verify-skill:
 - customer-facing:
+  -
+
+## Review lanes
+<!-- leo-gauntlet runs Security and Performance only when a diff touches these globs, read from the base branch. A blank security-paths runs Security on every diff, inline only for a diff leo-gauntlet calls small. -->
+- security-paths:
+  -
+- performance-paths:
   -
 
 ## Agents

@@ -1,21 +1,17 @@
 ---
 name: leo-research
-description: Investigate a question against high-trust primary sources and capture the findings as a Markdown file in the repo. Use when the user wants a topic researched, docs or API facts gathered, or reading legwork delegated to a background agent.
+description: Investigate a question against primary sources and save the findings as Markdown in the repo. Use to research a topic or gather docs or API facts.
 ---
 
 # Research
 
 **Adapted from:** MattPocock `research` (MIT, https://github.com/mattpocock/skills).
 
-## Before you start
-
-Read `.agents/leo.md` first. If it does not exist, run `leo-setup`, then continue.
+**Adapter:** read `.agents/leo.md` first; if it is missing, run `leo-setup`.
 
 Spin up a **background agent** to do the research, so you keep working while it reads.
 
-<!-- leo:subagent-model -->
-**Subagent model.** Use `subagent-model` from `.agents/leo.md` when it is set. Otherwise use one tier below your own model in the same vendor family; if you are already on the smallest tier, or cannot name your own model, use your own model. Delegate only read-heavy, independent work; design, security judgment, and final verification stay with you.
-<!-- /leo:subagent-model -->
+**Subagent model:** see `leo-setup` (Subagent model).
 
 Its job:
 
