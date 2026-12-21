@@ -13,7 +13,7 @@ Evidence-first engineering skills for coding agents. Install, run `leo-setup` on
 | Plan | `leo-writing-plans` |
 | Build | `leo-executing-plans`, `leo-tdd`, `leo-diagnosing-bugs`, `leo-simplify`, `leo-untangle-codebase`, `leo-worktrees`, `leo-resolving-merge-conflicts` |
 | Review | `leo-gauntlet`, `leo-code-review`, `leo-security-review`, `leo-performance-review`, `leo-live-check`, `leo-receiving-review`, `leo-pr-review` |
-| Verify | `leo-trust-but-verify` |
+| Verify | `leo-trust-but-verify`, `leo-harden` |
 | Ship | `leo-finishing-branch`, `leo-handoff` |
 | Write | `leo-writing` |
 <!-- /leo:roster -->
@@ -137,7 +137,7 @@ node scripts/build-evals.mjs
 claude plugin eval plugins/leo --ablation none --threshold 0.6 -j 4 --scaffold --allow-tools Edit Write --no-publish --max-cost-usd 15
 ```
 
-The cases are written to `plugins/leo/evals/`, which is ignored; the report lands in `plugins/leo/evals/results/`. Each run is a model session on your own account: 13 prompts, two arms, and three runs each cost about 10 USD on Claude Opus 5.5. It is not part of CI. Run it after changing a skill `description` or the routing block, and add a row to `evals/triggers.json` for a new skill.
+The cases are written to `plugins/leo/evals/`, which is ignored; the report lands in `plugins/leo/evals/results/`. Each run is a model session on your own account: 14 prompts, two arms, and three runs each cost about 10 USD on Claude Opus 5.5. It is not part of CI. Run it after changing a skill `description` or the routing block, and add a row to `evals/triggers.json` for a new skill.
 
 ## Versions
 

@@ -1,0 +1,4 @@
+interface:
+    display_name: 'Leo Harden'
+    short_description: 'Cut scope, agree a must-do table, test it until every row passes'
+    default_prompt: 'Apply $leo-harden to this task.'

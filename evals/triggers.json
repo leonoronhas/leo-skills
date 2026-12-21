@@ -66,6 +66,12 @@
         "prompt": "Write the commit message for the staged changes."
     },
     {
+        "name": "harden-what-i-built",
+        "skill": "leo-harden",
+        "expect": "fires",
+        "prompt": "The CSV export feature on this branch works when I click through it. Help me harden what I built before I rely on it."
+    },
+    {
         "name": "general-question",
         "expect": "no-skill",
         "prompt": "What does git rebase --onto do? One short paragraph."
