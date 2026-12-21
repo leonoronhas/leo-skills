@@ -2,6 +2,13 @@
 
 Every change to `plugins/` bumps the version in `plugins/leo/.claude-plugin/plugin.json` and adds an entry here, newest first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/). Before 1.0.0, a minor bump may remove or rename skills.
 
+## [0.15.0] - 2026-12-21
+
+### Added
+
+- `leo-harden`: hardens what the user built. It asks "Why would someone care?" of every piece, flags scope with no answer or that the target can ship without, agrees a table of the 5 to 10 things the target has to do, each with why someone cares, writes a project-local `harden-<name>` skill that tests the table and writes a report under `.agents/harden/`, then fixes failing rows through `leo-diagnosing-bugs` and `leo-tdd` and reruns the whole table. A row that still fails after 3 fix attempts becomes a suggestion to cut the feature. It stops when one run passes every row. Before the table is approved it checks each row against `domain-terms` and `adr-dir`, says what a pass will not prove (fakes, stubs, parts not built), and lists what the machine lacks to run the tests. It runs `test` once as a baseline and points a row at an existing test when one already proves it. A row that fails because the behavior is a recorded decision goes back to the user, not to a fix.
+- `leo-mode`: `skill-notes.md` gains the `leo-harden` row, so the cut list, the table, a missing prerequisite and a cut suggestion are gates.
+
 ## [0.14.2] - 2026-12-13
 
 ### Changed

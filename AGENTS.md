@@ -35,5 +35,6 @@ This repo is a skill suite, not an app. Skills live in `plugins/leo/skills/leo-<
 | Any bug, regression, error, failing test, or broken or slow behavior | `leo-diagnosing-bugs` (first, always) |
 | Before opening a PR | `leo-gauntlet` |
 | Before claiming done | `leo-trust-but-verify` |
+| User asks to harden what they built | `leo-harden` |
 | Wrapping up a branch | `leo-finishing-branch` |
 | Writing a reply, PR description, commit message, doc, or code comment | `leo-writing` |
